@@ -1,37 +1,30 @@
-# NeuraLab - AI 模型训练控制台（真实训练版）
+# NeuraLab 部署包
 
-一个专业深色 IDE 风格的 AI 训练控制台，**在浏览器中用 TensorFlow.js 进行真实神经网络训练**（WebGL 加速、真实反向传播），不是模拟数据。
+每个 HTML 已内联全部本地 CSS/JS，**互相独立、可直接部署**。仅依赖三个 CDN（Tailwind / ECharts / TensorFlow.js），需在线访问。
 
-## 快速开始
+## 部署方式（任选）
 
-无需安装，直接用浏览器打开 `index.html`（需联网加载 Tailwind / ECharts / TensorFlow.js CDN）。
+**GitHub Pages**
+1. 新建仓库，把本目录全部文件上传到根目录
+2. Settings → Pages → Branch 选 main / root → 保存
+3. 访问 `https://<用户名>.github.io/<仓库名>/`
 
-或本地起服务：
+**腾讯云 / 其他静态托管**：把本目录全部文件上传到静态网站根目录即可。
 
+**本地预览**
 ```bash
 python -m http.server 8899
-# 访问 http://localhost:8899/index.html
+# 浏览器打开 http://localhost:8899/index.html
 ```
 
-部署：整个文件夹上传到 GitHub Pages 等静态托管即可。
+## 页面
 
-## 真实在哪里
+| 文件 | 页面 |
+|---|---|
+| index.html | 训练面板（真实 TensorFlow.js 训练） |
+| cluster.html | 超算中心（每台打开页面的设备=一台服务器节点） |
+| tasks.html | 训练任务历史 |
+| datasets.html | 数据集目录 |
+| terminal.html | 全屏终端（汇聚所有页面日志） |
 
-- 真实模型：TF.js Sequential MLP，结构可调（4 → 64x3 层），编译时真实计算参数量
-- 真实优化：SGD / Adam / AdamW，可调学习率、batch、epochs，含 15% 验证集
-- 真实数据：螺旋 / 双月 / XOR 分类、正弦回归，或上传你自己的 CSV（最后一列标签，本地处理不上传）
-- 真实反馈：每个 epoch 的真实 loss / accuracy / val_loss 曲线，实时决策边界 / 拟合曲线
-- 真实产物：训练完导出 model.json + weights.bin，可在任何 TF.js 项目加载使用
-
-## 操作
-
-- 按钮：选数据集 → 调参数 → 开始 / 暂停（保留权重可续训）/ 停止 → 导出模型
-- 命令行：`train --epochs 100 --lr 0.01`、`pause`、`resume`、`stop`、`status`、`summary`、`eval`、`export`、`ls tasks|datasets`、`clear`
-
-## 已验证
-
-浏览器实测：螺旋分类 80 epochs，loss 0.0327，训练集准确率 98.8%。
-
-## 技术栈
-
-HTML + Tailwind CSS + ECharts + TensorFlow.js 4.17（均 CDN），单文件。
+入口：`index.html`。多开几个窗口即可在超算中心看到多节点上线。
