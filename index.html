@@ -3,80 +3,86 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>NeuraLab - AI 模型训练控制台（真实训练）</title>
+<title>NeuraLab - 训练面板</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
 <style>
-  :root{
-    --bg:#0d1117; --panel:#161b22; --panel2:#1c2128; --border:#2d333b;
-    --text:#adbac7; --text-dim:#768390; --accent:#539bf5; --green:#57ab5a;
-    --red:#e5534b; --yellow:#c69026; --purple:#b083f0; --cyan:#39c5cf;
-  }
-  *{scrollbar-width:thin;scrollbar-color:#2d333b transparent}
-  ::-webkit-scrollbar{width:8px;height:8px}
-  ::-webkit-scrollbar-thumb{background:#2d333b;border-radius:4px}
-  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif}
-  .mono{font-family:'Cascadia Code','JetBrains Mono',Consolas,monospace}
-  .panel{background:var(--panel);border:1px solid var(--border);border-radius:8px}
-  .panel-hd{border-bottom:1px solid var(--border);padding:10px 14px;display:flex;align-items:center;justify-content:space-between}
-  .panel-title{font-size:13px;font-weight:600;color:#cdd9e5;letter-spacing:.3px}
-  .nav-item{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text-dim);transition:.15s;border-left:2px solid transparent}
-  .nav-item:hover{background:var(--panel2);color:var(--text)}
-  .nav-item.active{background:var(--panel2);color:var(--accent);border-left-color:var(--accent)}
-  .btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;border:1px solid transparent;user-select:none}
-  .btn:disabled{opacity:.4;cursor:not-allowed}
-  .btn-primary{background:var(--accent);color:#fff}
-  .btn-primary:hover:not(:disabled){background:#6caff8}
-  .btn-green{background:var(--green);color:#fff}
-  .btn-green:hover:not(:disabled){background:#6bc46d}
-  .btn-red{background:transparent;border-color:var(--red);color:var(--red)}
-  .btn-red:hover:not(:disabled){background:rgba(229,83,75,.12)}
-  .btn-yellow{background:transparent;border-color:var(--yellow);color:var(--yellow)}
-  .btn-yellow:hover:not(:disabled){background:rgba(198,144,38,.12)}
-  .btn-ghost{background:var(--panel2);border-color:var(--border);color:var(--text)}
-  .btn-ghost:hover:not(:disabled){border-color:#444c56;color:#cdd9e5}
-  .sel,input[type=number]{background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;padding:7px 10px;outline:none;transition:.15s;width:100%}
-  .sel:focus,input[type=number]:focus{border-color:var(--accent)}
-  .stat-card{padding:14px 16px}
-  .stat-label{font-size:12px;color:var(--text-dim)}
-  .stat-value{font-size:24px;font-weight:700;color:#cdd9e5;margin-top:2px}
-  .badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:600}
-  .b-run{background:rgba(87,171,90,.15);color:var(--green)}
-  .b-stop{background:rgba(118,131,144,.18);color:var(--text-dim)}
-  .b-pause{background:rgba(198,144,38,.15);color:var(--yellow)}
-  .b-done{background:rgba(83,155,245,.15);color:var(--accent)}
-  .b-fail{background:rgba(229,83,75,.15);color:var(--red)}
-  .term{background:#0a0d12;border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column}
-  .term-body{flex:1;overflow-y:auto;padding:10px 14px;font-size:12.5px;line-height:1.7;min-height:160px;max-height:230px}
-  .t-dim{color:var(--text-dim)} .t-green{color:var(--green)} .t-red{color:var(--red)}
-  .t-yellow{color:var(--yellow)} .t-blue{color:var(--accent)} .t-purple{color:var(--purple)} .t-cyan{color:var(--cyan)}
-  .term-input{display:flex;align-items:center;gap:8px;border-top:1px solid var(--border);padding:8px 14px}
-  .term-input input{flex:1;background:transparent;border:none;outline:none;color:#cdd9e5;font-size:13px}
-  .pulse{animation:pulse 1.4s ease-in-out infinite}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-  .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
-  table{border-collapse:collapse;width:100%}
-  th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-dim);text-align:left;padding:8px 14px;border-bottom:1px solid var(--border)}
-  td{font-size:13px;padding:10px 14px;border-bottom:1px solid #21262d}
-  tr:hover td{background:var(--panel2)}
-  .progress{height:6px;background:#21262d;border-radius:3px;overflow:hidden}
-  .progress>div{height:100%;background:var(--accent);border-radius:3px;transition:width .3s}
-  .slider{-webkit-appearance:none;width:100%;height:4px;background:#21262d;border-radius:2px;outline:none}
-  .slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer}
-  .fadein{animation:fi .35s ease}
-  @keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-  #boundary{width:100%;border-radius:6px;background:#0a0d12}
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2128; --border:#2d333b;
+  --text:#adbac7; --text-dim:#768390; --accent:#539bf5; --green:#57ab5a;
+  --red:#e5534b; --yellow:#c69026; --purple:#b083f0; --cyan:#39c5cf;
+}
+*{scrollbar-width:thin;scrollbar-color:#2d333b transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#2d333b;border-radius:4px}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif}
+.mono{font-family:'Cascadia Code','JetBrains Mono',Consolas,monospace}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:8px}
+.panel-hd{border-bottom:1px solid var(--border);padding:10px 14px;display:flex;align-items:center;justify-content:space-between}
+.panel-title{font-size:13px;font-weight:600;color:#cdd9e5;letter-spacing:.3px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;border:1px solid transparent;user-select:none}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover:not(:disabled){background:#6caff8}
+.btn-green{background:var(--green);color:#fff}
+.btn-green:hover:not(:disabled){background:#6bc46d}
+.btn-red{background:transparent;border-color:var(--red);color:var(--red)}
+.btn-red:hover:not(:disabled){background:rgba(229,83,75,.12)}
+.btn-yellow{background:transparent;border-color:var(--yellow);color:var(--yellow)}
+.btn-yellow:hover:not(:disabled){background:rgba(198,144,38,.12)}
+.btn-ghost{background:var(--panel2);border-color:var(--border);color:var(--text)}
+.btn-ghost:hover:not(:disabled){border-color:#444c56;color:#cdd9e5}
+.sel,input[type=number]{background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;padding:7px 10px;outline:none;transition:.15s;width:100%}
+.sel:focus,input[type=number]:focus{border-color:var(--accent)}
+.stat-card{padding:14px 16px}
+.stat-label{font-size:12px;color:var(--text-dim)}
+.stat-value{font-size:24px;font-weight:700;color:#cdd9e5;margin-top:2px}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:600}
+.b-run{background:rgba(87,171,90,.15);color:var(--green)}
+.b-stop{background:rgba(118,131,144,.18);color:var(--text-dim)}
+.b-pause{background:rgba(198,144,38,.15);color:var(--yellow)}
+.b-done{background:rgba(83,155,245,.15);color:var(--accent)}
+.b-fail{background:rgba(229,83,75,.15);color:var(--red)}
+.b-online{background:rgba(87,171,90,.15);color:var(--green)}
+.b-offline{background:rgba(118,131,144,.18);color:var(--text-dim)}
+.term{background:#0a0d12;border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column}
+.term-body{flex:1;overflow-y:auto;padding:10px 14px;font-size:12.5px;line-height:1.7;min-height:160px;max-height:230px}
+.t-dim{color:var(--text-dim)} .t-green{color:var(--green)} .t-red{color:var(--red)}
+.t-yellow{color:var(--yellow)} .t-blue{color:var(--accent)} .t-purple{color:var(--purple)} .t-cyan{color:var(--cyan)}
+.term-input{display:flex;align-items:center;gap:8px;border-top:1px solid var(--border);padding:8px 14px}
+.term-input input{flex:1;background:transparent;border:none;outline:none;color:#cdd9e5;font-size:13px}
+.pulse{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+table{border-collapse:collapse;width:100%}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-dim);text-align:left;padding:8px 14px;border-bottom:1px solid var(--border)}
+td{font-size:13px;padding:10px 14px;border-bottom:1px solid #21262d}
+tr:hover td{background:var(--panel2)}
+.progress{height:6px;background:#21262d;border-radius:3px;overflow:hidden}
+.progress>div{height:100%;background:var(--accent);border-radius:3px;transition:width .3s}
+.slider{-webkit-appearance:none;width:100%;height:4px;background:#21262d;border-radius:2px;outline:none}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer}
+.fadein{animation:fi .35s ease}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#boundary{width:100%;border-radius:6px;background:#0a0d12}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text-dim);transition:.15s;border-left:2px solid transparent;text-decoration:none}
+.nav-item:hover{background:var(--panel2);color:var(--text)}
+.nav-item.active{background:var(--panel2);color:var(--accent);border-left-color:var(--accent)}
+.node-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;transition:.2s}
+.node-card.online{border-color:rgba(87,171,90,.45);box-shadow:0 0 14px rgba(87,171,90,.08)}
+.node-card.offline{opacity:.55}
+.rack-led{width:9px;height:9px;border-radius:50%}
+
 </style>
 </head>
 <body class="h-screen flex flex-col overflow-hidden">
 
-<!-- ===== 顶栏 ===== -->
 <header class="flex items-center justify-between px-5 h-14 border-b border-[#2d333b] bg-[#161b22] shrink-0">
   <div class="flex items-center gap-3">
     <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-white text-sm" style="background:linear-gradient(135deg,#539bf5,#b083f0)">N</div>
-    <span class="font-semibold text-[#cdd9e5]">NeuraLab <span class="text-[#768390] font-normal">/ AI 训练控制台</span></span>
-    <span class="badge b-done ml-2">TensorFlow.js 真实训练</span>
+    <span class="font-semibold text-[#cdd9e5]">NeuraLab</span>
+    <div class="header-mid flex items-center"></div>
   </div>
   <div class="flex items-center gap-4">
     <div class="flex items-center gap-2 text-xs">
@@ -92,585 +98,487 @@
 </header>
 
 <div class="flex flex-1 overflow-hidden">
-  <!-- ===== 侧边栏 ===== -->
-  <aside class="w-52 shrink-0 border-r border-[#2d333b] bg-[#161b22] p-3 flex flex-col gap-1">
-    <div class="text-[11px] uppercase tracking-wider text-[#768390] px-3 pb-2">工作台</div>
-    <div class="nav-item active" data-view="dashboard"><span>&#9635;</span> 训练面板</div>
-    <div class="nav-item" data-view="tasks"><span>&#9776;</span> 训练任务 <span id="taskCount" class="ml-auto text-[10px] bg-[#1c2128] px-1.5 py-0.5 rounded">0</span></div>
-    <div class="nav-item" data-view="datasets"><span>&#9881;</span> 数据集</div>
-    <div class="nav-item" data-view="terminal"><span>&#9000;</span> 终端</div>
-    <div class="mt-auto panel p-3 text-xs text-[#768390]">
-      <div class="flex justify-between mb-1"><span>张量内存</span><span class="mono" id="memTxt">0 MB</span></div>
-      <div class="progress"><div id="memBar" style="width:2%"></div></div>
-      <div class="mt-2">活跃张量数：<span class="mono" id="tensorCnt">0</span></div>
+  <aside class="w-52 shrink-0 border-r border-[#2d333b] bg-[#161b22] p-3 flex flex-col gap-1"></aside>
+
+  <main class="flex-1 overflow-y-auto p-5 space-y-5 fadein">
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="panel stat-card">
+        <div class="stat-label">训练状态</div>
+        <div class="stat-value" id="stStatus" style="font-size:18px;color:var(--text-dim)">空闲</div>
+        <div class="text-xs text-[#768390] mt-2 mono" id="stEpoch">epoch -- / --</div>
+      </div>
+      <div class="panel stat-card">
+        <div class="stat-label">当前 Loss</div>
+        <div class="stat-value mono text-[#e5534b]" id="stLoss">--</div>
+        <div class="text-xs text-[#768390] mt-2">交叉熵 / MSE</div>
+      </div>
+      <div class="panel stat-card">
+        <div class="stat-label">当前指标</div>
+        <div class="stat-value mono text-[#539bf5]" id="stAcc">--</div>
+        <div class="text-xs text-[#768390] mt-2" id="stAccName">训练集准确率</div>
+      </div>
+      <div class="panel stat-card">
+        <div class="stat-label">训练速度</div>
+        <div class="stat-value mono text-[#57ab5a]" id="stSpeed">--</div>
+        <div class="text-xs text-[#768390] mt-2">epoch / 秒</div>
+      </div>
     </div>
-  </aside>
 
-  <!-- ===== 主区域 ===== -->
-  <main class="flex-1 overflow-y-auto p-5 space-y-5">
-
-    <!-- 视图：训练面板 -->
-    <section id="view-dashboard" class="space-y-5 fadein">
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="panel stat-card">
-          <div class="stat-label">训练状态</div>
-          <div class="stat-value" id="stStatus" style="font-size:18px;color:var(--text-dim)">空闲</div>
-          <div class="text-xs text-[#768390] mt-2 mono" id="stEpoch">epoch -- / --</div>
-        </div>
-        <div class="panel stat-card">
-          <div class="stat-label">当前 Loss</div>
-          <div class="stat-value mono text-[#e5534b]" id="stLoss">--</div>
-          <div class="text-xs text-[#768390] mt-2">交叉熵 / MSE</div>
-        </div>
-        <div class="panel stat-card">
-          <div class="stat-label">当前指标</div>
-          <div class="stat-value mono text-[#539bf5]" id="stAcc">--</div>
-          <div class="text-xs text-[#768390] mt-2" id="stAccName">训练集准确率</div>
-        </div>
-        <div class="panel stat-card">
-          <div class="stat-label">训练速度</div>
-          <div class="stat-value mono text-[#57ab5a]" id="stSpeed">--</div>
-          <div class="text-xs text-[#768390] mt-2">epoch / 秒</div>
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
+      <div class="panel">
+        <div class="panel-hd"><span class="panel-title">新建训练任务</span><span class="badge b-done">真实反向传播</span></div>
+        <div class="p-4 space-y-4">
+          <div>
+            <label class="text-xs text-[#768390] block mb-1">数据集</label>
+            <select id="cfgData" class="sel">
+              <option value="spiral">螺旋分类（2类 / 400样本）</option>
+              <option value="moons">双月分类（2类 / 400样本）</option>
+              <option value="xor">XOR 分类（2类 / 400样本）</option>
+              <option value="sine">正弦回归（拟合 sin 曲线）</option>
+              <option value="csv">上传 CSV（最后一列为标签）</option>
+            </select>
+            <input type="file" id="csvFile" accept=".csv" class="hidden">
+            <div id="csvRow" class="hidden mt-2 flex items-center gap-2">
+              <button class="btn btn-ghost text-xs flex-1" id="btnCsv">选择 CSV 文件</button>
+              <span class="text-[10px] text-[#768390]" id="csvName">未选择</span>
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-[#768390] flex justify-between mb-1"><span>隐藏层规模</span><span class="mono text-[#539bf5]" id="archVal">16 x 16</span></label>
+            <input type="range" class="slider" id="cfgHidden" min="1" max="5" step="1" value="3">
+            <div class="flex justify-between text-[10px] text-[#768390] mt-1"><span>4</span><span>64 x 3层</span></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="text-xs text-[#768390] block mb-1">Epochs</label><input type="number" id="cfgEpochs" value="80" min="1" max="2000"></div>
+            <div><label class="text-xs text-[#768390] block mb-1">Batch Size</label>
+              <select id="cfgBatch" class="sel"><option>8</option><option>16</option><option selected>32</option><option>64</option></select></div>
+          </div>
+          <div>
+            <label class="text-xs text-[#768390] flex justify-between mb-1"><span>学习率</span><span class="mono text-[#539bf5]" id="lrVal">1e-2</span></label>
+            <input type="range" class="slider" id="cfgLr" min="-4" max="-1" step="1" value="-2">
+            <div class="flex justify-between text-[10px] text-[#768390] mt-1"><span>1e-4</span><span>1e-1</span></div>
+          </div>
+          <div>
+            <label class="text-xs text-[#768390] block mb-1">优化器</label>
+            <div class="flex gap-2" id="optGroup">
+              <button class="btn btn-ghost flex-1 opt-btn !py-1.5" data-opt="sgd">SGD</button>
+              <button class="btn btn-primary flex-1 opt-btn !py-1.5" data-opt="adam">Adam</button>
+              <button class="btn btn-ghost flex-1 opt-btn !py-1.5" data-opt="adamw">AdamW</button>
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button class="btn btn-green flex-1" id="btnStart">&#9654; 开始训练</button>
+            <button class="btn btn-yellow" id="btnPause" disabled>&#10073;&#10073; 暂停</button>
+            <button class="btn btn-red" id="btnStop" disabled>&#9632; 停止</button>
+          </div>
+          <button class="btn btn-ghost w-full text-xs" id="btnExportModel" disabled>&#11015; 导出训练好的模型（JSON + 权重）</button>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
-        <!-- 训练配置 -->
-        <div class="panel">
-          <div class="panel-hd"><span class="panel-title">新建训练任务</span><span class="badge b-done">真实反向传播</span></div>
-          <div class="p-4 space-y-4">
-            <div>
-              <label class="text-xs text-[#768390] block mb-1">数据集</label>
-              <select id="cfgData" class="sel">
-                <option value="spiral">螺旋分类（2类 / 400样本）</option>
-                <option value="moons">双月分类（2类 / 400样本）</option>
-                <option value="xor">XOR 分类（2类 / 400样本）</option>
-                <option value="sine">正弦回归（拟合 sin 曲线）</option>
-                <option value="csv">上传 CSV（最后一列为标签）</option>
-              </select>
-              <input type="file" id="csvFile" accept=".csv" class="hidden">
-              <div id="csvRow" class="hidden mt-2 flex items-center gap-2">
-                <button class="btn btn-ghost text-xs flex-1" id="btnCsv">选择 CSV 文件</button>
-                <span class="text-[10px] text-[#768390]" id="csvName">未选择</span>
-              </div>
-            </div>
-            <div>
-              <label class="text-xs text-[#768390] flex justify-between mb-1"><span>隐藏层规模</span><span class="mono text-[#539bf5]" id="archVal">16 x 16</span></label>
-              <input type="range" class="slider" id="cfgHidden" min="1" max="5" step="1" value="3">
-              <div class="flex justify-between text-[10px] text-[#768390] mt-1"><span>4</span><span>64 x 3层</span></div>
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="text-xs text-[#768390] block mb-1">Epochs</label>
-                <input type="number" id="cfgEpochs" value="80" min="1" max="2000">
-              </div>
-              <div>
-                <label class="text-xs text-[#768390] block mb-1">Batch Size</label>
-                <select id="cfgBatch" class="sel"><option>8</option><option>16</option><option selected>32</option><option>64</option></select>
-              </div>
-            </div>
-            <div>
-              <label class="text-xs text-[#768390] flex justify-between mb-1"><span>学习率</span><span class="mono text-[#539bf5]" id="lrVal">1e-2</span></label>
-              <input type="range" class="slider" id="cfgLr" min="-4" max="-1" step="1" value="-2">
-              <div class="flex justify-between text-[10px] text-[#768390] mt-1"><span>1e-4</span><span>1e-1</span></div>
-            </div>
-            <div>
-              <label class="text-xs text-[#768390] block mb-1">优化器</label>
-              <div class="flex gap-2" id="optGroup">
-                <button class="btn btn-ghost flex-1 opt-btn !py-1.5" data-opt="sgd">SGD</button>
-                <button class="btn btn-primary flex-1 opt-btn !py-1.5" data-opt="adam">Adam</button>
-                <button class="btn btn-ghost flex-1 opt-btn !py-1.5" data-opt="adamw">AdamW</button>
-              </div>
-            </div>
-            <div class="flex gap-2 pt-1">
-              <button class="btn btn-green flex-1" id="btnStart">&#9654; 开始训练</button>
-              <button class="btn btn-yellow" id="btnPause" disabled>&#10073;&#10073; 暂停</button>
-              <button class="btn btn-red" id="btnStop" disabled>&#9632; 停止</button>
-            </div>
-            <button class="btn btn-ghost w-full text-xs" id="btnExportModel" disabled>&#11015; 导出训练好的模型（JSON + 权重）</button>
+      <div class="panel xl:col-span-2">
+        <div class="panel-hd">
+          <span class="panel-title">训练曲线 <span id="chartTaskName" class="text-[#768390] font-normal text-xs"></span></span>
+          <div class="flex gap-2">
+            <button class="btn btn-ghost !py-1 !px-3 text-xs" id="btnExport">导出 PNG</button>
           </div>
         </div>
-
-        <!-- 训练曲线 + 决策边界 -->
-        <div class="panel xl:col-span-2">
-          <div class="panel-hd">
-            <span class="panel-title">训练曲线 <span id="chartTaskName" class="text-[#768390] font-normal text-xs"></span></span>
-            <div class="flex gap-2">
-              <button class="btn btn-ghost !py-1 !px-3 text-xs" id="btnZoomLoss">Loss</button>
-              <button class="btn btn-ghost !py-1 !px-3 text-xs" id="btnZoomAcc">指标</button>
-              <button class="btn btn-ghost !py-1 !px-3 text-xs" id="btnExport">导出 PNG</button>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 lg:grid-cols-5 gap-3 p-3">
-            <div id="chart" class="lg:col-span-3" style="width:100%;height:320px"></div>
-            <div class="lg:col-span-2">
-              <div class="text-xs text-[#768390] mb-1 flex justify-between"><span id="vizTitle">决策边界（实时）</span><span class="mono" id="vizInfo"></span></div>
-              <canvas id="boundary" width="360" height="300"></canvas>
-            </div>
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-3 p-3">
+          <div id="chart" class="lg:col-span-3" style="width:100%;height:320px"></div>
+          <div class="lg:col-span-2">
+            <div class="text-xs text-[#768390] mb-1 flex justify-between"><span id="vizTitle">决策边界（实时）</span><span class="mono" id="vizInfo"></span></div>
+            <canvas id="boundary" width="360" height="300"></canvas>
           </div>
         </div>
       </div>
+    </div>
 
-      <!-- 日志 + 终端 -->
-      <div class="term">
-        <div class="panel-hd !border-b" style="border-color:var(--border)">
-          <span class="panel-title">日志 / 命令行终端</span>
-          <span class="text-[10px] text-[#768390] mono">输入 help 查看可用命令</span>
-        </div>
-        <div class="term-body mono" id="termBody"></div>
-        <div class="term-input mono">
-          <span class="t-green">admin@neuralab</span><span class="t-dim">:~$</span>
-          <input id="termInput" placeholder="输入命令，如: train --epochs 100 --lr 0.01" autocomplete="off" spellcheck="false">
-        </div>
+    <div class="term">
+      <div class="panel-hd" style="border-color:var(--border)">
+        <span class="panel-title">日志 / 命令行终端</span>
+        <span class="text-[10px] text-[#768390] mono">输入 help 查看命令 · 本机节点 <span class="t-cyan" id="nodeTag"></span></span>
       </div>
-    </section>
-
-    <!-- 视图：任务列表 -->
-    <section id="view-tasks" class="hidden space-y-4 fadein">
-      <div class="flex items-center justify-between">
-        <h2 class="text-lg font-semibold text-[#cdd9e5]">训练任务</h2>
-        <button class="btn btn-ghost text-xs" id="btnRefreshTasks">刷新</button>
+      <div class="term-body mono" id="termBody"></div>
+      <div class="term-input mono">
+        <span class="t-green" id="termUser">admin</span><span class="t-dim">:~$</span>
+        <input id="termInput" placeholder="输入命令，如: train --epochs 100 --lr 0.01" autocomplete="off" spellcheck="false">
       </div>
-      <div class="panel overflow-hidden">
-        <table>
-          <thead><tr><th>任务 ID</th><th>数据集</th><th>网络结构</th><th>进度</th><th>最终指标</th><th>状态</th></tr></thead>
-          <tbody id="taskTable"></tbody>
-        </table>
-        <div id="taskEmpty" class="p-10 text-center text-sm text-[#768390]">暂无任务，回到「训练面板」点击「开始训练」创建第一个真实训练任务。</div>
-      </div>
-    </section>
-
-    <!-- 视图：数据集 -->
-    <section id="view-datasets" class="hidden space-y-4 fadein">
-      <h2 class="text-lg font-semibold text-[#cdd9e5]">数据集</h2>
-      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4" id="datasetGrid"></div>
-      <div class="panel p-4 text-xs text-[#768390] leading-relaxed">
-        <span class="text-[#cdd9e5] font-semibold">CSV 格式说明：</span>每行一个样本，逗号分隔，最后一列为标签。
-        分类任务标签用 0/1，回归任务标签为数值。示例：<span class="mono text-[#539bf5]">0.12,-0.85,1</span>。
-        所有数据仅在你的浏览器本地处理，不会上传。
-      </div>
-    </section>
-
-    <!-- 视图：终端 -->
-    <section id="view-terminal" class="hidden fadein">
-      <div class="term" style="height:calc(100vh - 140px)">
-        <div class="panel-hd"><span class="panel-title">全屏终端</span><span class="text-[10px] text-[#768390] mono">help 查看命令</span></div>
-        <div class="term-body mono !max-h-none" id="termBody2" style="flex:1"></div>
-        <div class="term-input mono">
-          <span class="t-green">admin@neuralab</span><span class="t-dim">:~$</span>
-          <input id="termInput2" placeholder="输入命令..." autocomplete="off" spellcheck="false">
-        </div>
-      </div>
-    </section>
-
+    </div>
   </main>
 </div>
 
 <script>
-/* ================= 状态 ================= */
-const S = {
-  model:null, running:false, paused:false,
-  epoch:0, totalEpochs:0, loss:[], acc:[],
-  X:null, Y:null, isReg:false, nClass:2,
-  cur:null, tasks:[], seq:1, cfg:null,
-};
-const $=id=>document.getElementById(id);
-const ts=()=>new Date().toTimeString().slice(0,8);
+/* ============ NeuraLab 公共脚本：导航、终端、超算节点代理 ============ */
+const PAGES=[
+  ['index.html','\u25A0 训练面板','train'],
+  ['cluster.html','\u2654 超算中心','cluster'],
+  ['tasks.html','\u2630 训练任务','tasks'],
+  ['datasets.html','\u2699 数据集','datasets'],
+  ['terminal.html','\u2328 终端','terminal'],
+];
 
-/* ================= 终端 ================= */
+/* ---------- 节点代理：一台电脑(一个打开的页面) = 一台服务器 ---------- */
+const NODE_ID='node-'+Math.random().toString(36).slice(2,6).toUpperCase();
+const chan=new BroadcastChannel('neuralab-cluster');
+const logChan=new BroadcastChannel('neuralab-logs');
+
+function gpuName(){
+  try{
+    const c=document.createElement('canvas').getContext('webgl');
+    const ext=c.getExtension('WEBGL_debug_renderer_info');
+    return ext?c.getParameter(ext.UNMASKED_RENDERER_WEBGL):'WebGL 通用';
+  }catch(e){ return '未知'; }
+}
+const MY_NODE={
+  id:NODE_ID,
+  name:(navigator.platform||'PC').replace(/ /g,'')+'-'+NODE_ID.slice(-4),
+  cores:navigator.hardwareConcurrency||4,
+  memGB:(navigator.deviceMemory||Math.max(4,(performance.memory?performance.memory.jsHeapSizeLimit/1073741824:8))).toFixed?+(navigator.deviceMemory||8):8,
+  gpu:gpuName(),
+  page:location.pathname.split('/').pop()||'index.html',
+  ua:navigator.userAgent.includes('Mobile')?'移动端':'桌面端',
+  joined:Date.now(),
+};
+/* 简易负载探测：微型计算基准，估计主线程繁忙度 */
+let nodeLoad=2+Math.random()*6;
+setInterval(()=>{
+  const t0=performance.now();
+  let s=0; for(let i=0;i<3e5;i++) s+=Math.sqrt(i%97);
+  const dt=performance.now()-t0;
+  nodeLoad=Math.min(96, Math.max(1, nodeLoad*0.6 + (dt/2)*0.4));
+},2000);
+
+/* 节点心跳广播 */
+setInterval(()=>{ chan.postMessage({type:'hb', node:{...MY_NODE, load:+nodeLoad.toFixed(1)}}); },2500);
+chan.postMessage({type:'join', node:{...MY_NODE, load:+nodeLoad.toFixed(1)}});
+window.addEventListener('beforeunload',()=>chan.postMessage({type:'bye', id:NODE_ID}));
+
+/* ---------- 跨页面日志：任何页面记的日志，终端页同步显示 ---------- */
 function log(html, cls){
-  ['termBody','termBody2'].forEach(id=>{
-    const d=document.createElement('div');
-    d.className=cls||'t-dim';
-    d.innerHTML=`<span class="t-dim">[${ts()}]</span> ${html}`;
-    $(id).appendChild(d); $(id).scrollTop=$(id).scrollHeight;
+  renderTerm(`[${ts()}] ${html}`, cls||'t-dim');
+  logChan.postMessage({html:`<span class="t-dim">[${ts()}]</span> ${html}`, cls:cls||'t-dim', from:NODE_ID});
+}
+logChan.onmessage=e=>{
+  if(e.data.from===NODE_ID) return;
+  renderTerm(e.data.html, e.data.cls);
+};
+function renderTerm(html, cls){
+  document.querySelectorAll('.term-body').forEach(b=>{
+    const d=document.createElement('div'); d.className=cls; d.innerHTML=html;
+    b.appendChild(d); b.scrollTop=b.scrollHeight;
   });
+}
+const ts=()=>new Date().toTimeString().slice(0,8);
+const $=id=>document.getElementById(id);
+
+/* ---------- 任务存储 ---------- */
+function loadTasks(){ try{return JSON.parse(localStorage.getItem('nl-tasks')||'[]')}catch(e){return []} }
+function saveTasks(t){ localStorage.setItem('nl-tasks', JSON.stringify(t)); }
+
+/* ---------- 页面骨架注入 ---------- */
+function initShell(active, title){
+  document.title=`NeuraLab - ${title}`;
+  const nav=PAGES.map(p=>
+    `<a class="nav-item ${p[2]===active?'active':''}" href="${p[0]}">${p[1]}</a>`).join('');
+  document.querySelector('aside').innerHTML=`
+    <div class="text-[11px] uppercase tracking-wider text-[#768390] px-3 pb-2">工作台</div>
+    ${nav}
+    <div class="mt-auto panel p-3 text-xs text-[#768390]">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="dot bg-[#57ab5a] pulse"></span>
+        <span class="mono">${MY_NODE.name}</span>
+      </div>
+      <div>本机节点已上线，参与集群调度</div>
+      <div class="mt-1 mono">${MY_NODE.cores} 核 · ${MY_NODE.gpu.slice(0,26)}</div>
+    </div>`;
+  document.querySelector('header .header-mid').innerHTML=
+    `<span class="badge b-done ml-2">${title}</span>`;
+}
+
+/* ---------- 通用终端命令 ---------- */
+const CMDS={
+  help(){ logRaw(`<span class="t-cyan">可用命令：</span>
+    <br>&nbsp;&nbsp;<span class="t-yellow">train [--epochs N] [--lr X] [--batch N]</span>  启动真实训练（训练面板）
+    <br>&nbsp;&nbsp;<span class="t-yellow">nodes</span>  查看集群节点
+    <br>&nbsp;&nbsp;<span class="t-yellow">pause / resume / stop</span>  控制当前任务
+    <br>&nbsp;&nbsp;<span class="t-yellow">status / summary / eval / export</span>  状态与模型操作
+    <br>&nbsp;&nbsp;<span class="t-yellow">ls tasks / ls datasets</span>  列出资源
+    <br>&nbsp;&nbsp;<span class="t-yellow">clear</span>  清空终端`);},
+  clear(){ document.querySelectorAll('.term-body').forEach(b=>b.innerHTML=''); },
+  nodes(){ chan.postMessage({type:'ping', from:NODE_ID});
+    log(`本机节点 ${MY_NODE.name}（${MY_NODE.cores} 核）在线，已向全集群广播 ping`,'t-blue'); },
+};
+function runCmd(raw, extra={}){
+  const line=raw.trim(); if(!line) return;
+  logRaw(`<span class="t-green">${MY_NODE.name}</span><span class="t-dim">:~$</span> <span style="color:#cdd9e5">${line.replace(/</g,'&lt;')}</span>`);
+  const parts=line.split(/\s+/), cmd=parts[0].toLowerCase();
+  if(cmd==='train'){
+    if(typeof startTrain!=='function'){ location.href='index.html?auto=1'; return; }
+    return extra.onTrain?extra.onTrain(parts):null;
+  }
+  if(cmd==='ls'){
+    const w=(parts[1]||'').toLowerCase();
+    if(w==='tasks') loadTasks().forEach(t=>log(`${t.id}  ${t.data}  ${t.metric}  ${t.st}`,'t-blue'));
+    else if(w==='datasets') [['spiral','螺旋分类'],['moons','双月分类'],['xor','XOR 分类'],['sine','正弦回归'],['csv','上传 CSV']].forEach(d=>log(`${d[0]}  ${d[1]}`,'t-blue'));
+    else log('用法: ls tasks|datasets','t-yellow');
+    return;
+  }
+  (CMDS[cmd]||extra.fallback||(()=>log(`未知命令: ${cmd}，输入 help 查看帮助`,'t-red')))();
 }
 function logRaw(html){
-  ['termBody','termBody2'].forEach(id=>{
+  document.querySelectorAll('.term-body').forEach(b=>{
     const d=document.createElement('div'); d.innerHTML=html;
-    $(id).appendChild(d); $(id).scrollTop=$(id).scrollHeight;
+    b.appendChild(d); b.scrollTop=b.scrollHeight;
+  });
+}
+function bindTermInputs(onTrain, fallback){
+  document.querySelectorAll('.term-input input').forEach(inp=>{
+    inp.addEventListener('keydown',e=>{
+      if(e.key==='Enter'){ runCmd(e.target.value,{onTrain,fallback}); e.target.value=''; }
+    });
   });
 }
 
-/* ================= 数据集生成 ================= */
-function genSpiral(n){
-  const X=[],Y=[];
-  for(let i=0;i<n/2;i++){
-    for(let c=0;c<2;c++){
-      const r=i/(n/2)*5, t=1.75*i/(n/2)*2*Math.PI+c*Math.PI;
-      X.push([r*Math.sin(t)+(Math.random()-.5)*.5, r*Math.cos(t)+(Math.random()-.5)*.5]);
-      Y.push(c);
-    }
-  }
-  return {X,Y,isReg:false};
-}
-function genMoons(n){
-  const X=[],Y=[];
-  for(let i=0;i<n/2;i++){
-    const a=Math.PI*i/(n/2);
-    X.push([Math.cos(a)+(Math.random()-.5)*.25, Math.sin(a)+(Math.random()-.5)*.25]); Y.push(0);
-    X.push([1-Math.cos(a)+(Math.random()-.5)*.25, 0.5-Math.sin(a)+(Math.random()-.5)*.25]); Y.push(1);
-  }
-  return {X,Y,isReg:false};
-}
-function genXor(n){
-  const X=[],Y=[];
-  for(let i=0;i<n;i++){
-    const x=Math.random()*2-1, y=Math.random()*2-1;
-    X.push([x,y]); Y.push((x>0)^(y>0)?1:0);
-  }
-  return {X,Y,isReg:false};
-}
-function genSine(n){
-  const X=[],Y=[];
-  for(let i=0;i<n;i++){
-    const x=Math.random()*4-2;
-    X.push([x,0]); Y.push(Math.sin(x*Math.PI)+ (Math.random()-.5)*0.15);
-  }
-  return {X,Y,isReg:true};
-}
-function parseCsv(text){
-  const rows=text.trim().split(/\r?\n/).map(r=>r.split(',').map(Number)).filter(r=>r.length>=2&&!r.some(isNaN));
-  const Y=rows.map(r=>r.pop()), X=rows;
-  const uniq=[...new Set(Y)];
-  const isReg=uniq.length>10;
-  return {X,Y,isReg};
-}
+</script>
+<script>
+/* ============ 训练核心（TensorFlow.js 真实训练） ============ */
+const ARCHS=[[4],[8,8],[16,16],[32,32,32],[64,64,64]];
 const DS_META=[
   ['spiral','螺旋分类','400 样本 / 2 特征 / 2 类','非线性可分'],
   ['moons','双月分类','400 样本 / 2 特征 / 2 类','经典半月形'],
   ['xor','XOR 分类','400 样本 / 2 特征 / 2 类','线性不可分'],
   ['sine','正弦回归','200 样本 / 1 特征','曲线拟合'],
 ];
+const DS_FUNC={spiral:()=>genSpiral(400),moons:()=>genMoons(400),xor:()=>genXor(400),sine:()=>genSine(200)};
+const TRAIN={model:null,running:false,paused:false,epoch:0,totalEpochs:0,loss:[],acc:[],X:null,Y:null,isReg:false,cfg:null,tasks:loadTasks(),seq:Math.max(1,...loadTasks().map(t=>+t.id.split('-')[1]||0)+1)};
+
+function genSpiral(n){const X=[],Y=[];for(let i=0;i<n/2;i++)for(let c=0;c<2;c++){const r=i/(n/2)*5,t=1.75*i/(n/2)*2*Math.PI+c*Math.PI;X.push([r*Math.sin(t)+(Math.random()-.5)*.5,r*Math.cos(t)+(Math.random()-.5)*.5]);Y.push(c);}return{X,Y,isReg:false};}
+function genMoons(n){const X=[],Y=[];for(let i=0;i<n/2;i++){const a=Math.PI*i/(n/2);X.push([Math.cos(a)+(Math.random()-.5)*.25,Math.sin(a)+(Math.random()-.5)*.25]);Y.push(0);X.push([1-Math.cos(a)+(Math.random()-.5)*.25,.5-Math.sin(a)+(Math.random()-.5)*.25]);Y.push(1);}return{X,Y,isReg:false};}
+function genXor(n){const X=[],Y=[];for(let i=0;i<n;i++){const x=Math.random()*2-1,y=Math.random()*2-1;X.push([x,y]);Y.push((x>0)^(y>0)?1:0);}return{X,Y,isReg:false};}
+function genSine(n){const X=[],Y=[];for(let i=0;i<n;i++){const x=Math.random()*4-2;X.push([x,0]);Y.push(Math.sin(x*Math.PI)+(Math.random()-.5)*0.15);}return{X,Y,isReg:true};}
+function parseCsv(text){const rows=text.trim().split(/\r?\n/).map(r=>r.split(',').map(Number)).filter(r=>r.length>=2&&!r.some(isNaN));const Y=rows.map(r=>r.pop()),X=rows;return{X,Y,isReg:[...new Set(Y)].length>10};}
+
 function getDataset(){
   const key=$('cfgData').value;
-  if(key==='spiral') return genSpiral(400);
-  if(key==='moons') return genMoons(400);
-  if(key==='xor') return genXor(400);
-  if(key==='sine') return genSine(200);
-  if(key==='csv'){
-    if(!S.csvText) throw new Error('请先选择 CSV 文件');
-    return parseCsv(S.csvText);
-  }
+  if(key==='csv'){ if(!TRAIN.csvText) throw new Error('请先选择 CSV 文件'); return parseCsv(TRAIN.csvText); }
+  return DS_FUNC[key]();
 }
-$('cfgData').onchange=e=>{
-  $('csvRow').classList.toggle('hidden',e.target.value!=='csv');
-};
-$('btnCsv').onclick=()=>$('csvFile').click();
-$('csvFile').onchange=e=>{
-  const f=e.target.files[0]; if(!f) return;
-  const r=new FileReader();
-  r.onload=()=>{ S.csvText=r.result; $('csvName').textContent=f.name; log(`CSV 已加载：${f.name}（${r.result.trim().split(/\r?\n/).length} 行）`,'t-green'); };
-  r.readAsText(f);
-};
-
-/* ================= 网络结构 ================= */
-const ARCHS=[[4],[8,8],[16,16],[32,32,32],[64,64,64]];
-$('cfgHidden').oninput=e=>{ $('archVal').textContent=ARCHS[e.target.value-1].join(' x '); };
-let curOpt='adam';
-document.querySelectorAll('.opt-btn').forEach(b=>b.onclick=()=>{
-  curOpt=b.dataset.opt;
-  document.querySelectorAll('.opt-btn').forEach(x=>{x.className='btn btn-ghost flex-1 opt-btn !py-1.5'});
-  b.className='btn btn-primary flex-1 opt-btn !py-1.5';
-});
-$('cfgLr').oninput=e=>{ $('lrVal').textContent='1e'+e.target.value; };
-const lrVal=()=>Math.pow(10,Number($('cfgLr').value));
-
-function buildModel(nFeat, isReg){
-  const layers=ARCHS[$('cfgHidden').value-1];
-  const m=tf.sequential();
+function lrVal(){return Math.pow(10,Number($('cfgLr').value));}
+function buildModel(nFeat,isReg){
+  const layers=ARCHS[$('cfgHidden').value-1], m=tf.sequential();
   layers.forEach((u,i)=>m.add(tf.layers.dense({units:u,activation:'relu',inputShape:i===0?[nFeat]:undefined})));
-  m.add(tf.layers.dense({units:1, activation:isReg?'linear':'sigmoid'}));
-  const opt = curOpt==='sgd' ? tf.train.sgd(lrVal())
-            : curOpt==='adamw' ? (tf.train.adamw?tf.train.adamw(lrVal()):tf.train.adam(lrVal()))
-            : tf.train.adam(lrVal());
-  m.compile({optimizer:opt, loss:isReg?'meanSquaredError':'binaryCrossentropy', metrics:isReg?['mse']:['accuracy']});
+  m.add(tf.layers.dense({units:1,activation:isReg?'linear':'sigmoid'}));
+  const lr=lrVal(), opt=TRAIN.cfgOpt==='sgd'?tf.train.sgd(lr):TRAIN.cfgOpt==='adamw'?(tf.train.adamw?tf.train.adamw(lr):tf.train.adam(lr)):tf.train.adam(lr);
+  m.compile({optimizer:opt,loss:isReg?'meanSquaredError':'binaryCrossentropy',metrics:isReg?['mse']:['accuracy']});
   return m;
 }
 
-/* ================= 图表 ================= */
-const chart=echarts.init($('chart'),null,{renderer:'canvas'});
+/* ---- 图表 ---- */
+let chart=null;
 function chartOpt(){
-  const reg=S.isReg;
-  return {
-    backgroundColor:'transparent', animation:false,
-    grid:{left:52,right:52,top:36,bottom:32},
+  const reg=TRAIN.isReg;
+  return {backgroundColor:'transparent',animation:false,grid:{left:52,right:52,top:36,bottom:32},
     legend:{textStyle:{color:'#768390'},top:4},
     tooltip:{trigger:'axis',backgroundColor:'#1c2128',borderColor:'#2d333b',textStyle:{color:'#adbac7',fontSize:12}},
-    xAxis:{type:'category',name:'epoch',data:S.loss.map((_,i)=>i+1),axisLine:{lineStyle:{color:'#2d333b'}},axisLabel:{color:'#768390'}},
-    yAxis:[
-      {type:'value',name:'loss',splitLine:{lineStyle:{color:'#21262d'}},axisLabel:{color:'#768390'}},
-      {type:'value',name:reg?'mse':'acc',max:reg?null:1,splitLine:{show:false},axisLabel:{color:'#768390',formatter:v=>reg?v:(v*100).toFixed(0)+'%'}}
-    ],
+    xAxis:{type:'category',name:'epoch',data:TRAIN.loss.map((_,i)=>i+1),axisLine:{lineStyle:{color:'#2d333b'}},axisLabel:{color:'#768390'}},
+    yAxis:[{type:'value',name:'loss',splitLine:{lineStyle:{color:'#21262d'}},axisLabel:{color:'#768390'}},
+      {type:'value',name:reg?'mse':'acc',max:reg?null:1,splitLine:{show:false},axisLabel:{color:'#768390',formatter:v=>reg?v:(v*100).toFixed(0)+'%'}}],
     series:[
-      {name:'Loss',type:'line',smooth:true,showSymbol:false,data:S.loss,lineStyle:{color:'#e5534b',width:2},areaStyle:{color:'rgba(229,83,75,.08)'}},
-      {name:reg?'MSE':'Accuracy',type:'line',smooth:true,showSymbol:false,yAxisIndex:1,data:S.acc,lineStyle:{color:'#539bf5',width:2},areaStyle:{color:'rgba(83,155,245,.08)'}}
-    ]
-  };
+      {name:'Loss',type:'line',smooth:true,showSymbol:false,data:TRAIN.loss,lineStyle:{color:'#e5534b',width:2},areaStyle:{color:'rgba(229,83,75,.08)'}},
+      {name:reg?'MSE':'Accuracy',type:'line',smooth:true,showSymbol:false,yAxisIndex:1,data:TRAIN.acc,lineStyle:{color:'#539bf5',width:2},areaStyle:{color:'rgba(83,155,245,.08)'}}]};
 }
-chart.setOption(chartOpt());
-window.addEventListener('resize',()=>chart.resize());
-$('btnZoomLoss').onclick=()=>chart.dispatchAction({type:'legendSelect',selected:{Loss:true}});
-$('btnZoomAcc').onclick=()=>chart.dispatchAction({type:'legendSelect',selected:{Loss:false}});
-$('btnExport').onclick=()=>{const a=document.createElement('a');a.href=chart.getDataURL({pixelRatio:2});a.download='training-curve.png';a.click();log('训练曲线已导出 PNG','t-green');};
-
-/* ================= 决策边界 / 拟合可视化 ================= */
-const bc=$('boundary'), bctx=bc.getContext('2d');
 function drawViz(){
+  const bc=$('boundary'); if(!bc) return; const bctx=bc.getContext('2d');
   const W=bc.width,H=bc.height;
   bctx.fillStyle='#0a0d12'; bctx.fillRect(0,0,W,H);
-  if(!S.X) return;
-  const xs=S.X.map(p=>p[0]), ys=S.X.map(p=>p[1]);
+  if(!TRAIN.X) return;
+  const xs=TRAIN.X.map(p=>p[0]),ys=TRAIN.X.map(p=>p[1]);
   const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-  const px=(v)=>(v-x0)/(x1-x0+1e-9)*(W-20)+10;
-  const py=(v)=>H-((v-y0)/(y1-y0+1e-9)*(H-20)+10);
-  if(S.isReg){
-    // 散点 + 拟合曲线
+  const px=v=>(v-x0)/(x1-x0+1e-9)*(W-20)+10, py=v=>H-((v-y0)/(y1-y0+1e-9)*(H-20)+10);
+  if(TRAIN.isReg){
     bctx.fillStyle='rgba(83,155,245,.7)';
-    S.X.forEach((p,i)=>{bctx.beginPath();bctx.arc(px(p[0]),py(S.Y[i]),2.2,0,7);bctx.fill();});
-    if(S.model){
-      const grid=[]; for(let i=0;i<=80;i++) grid.push([x0+(x1-x0)*i/80,0]);
-      const pred=tf.tidy(()=>S.model.predict(tf.tensor2d(grid)).dataSync());
-      bctx.strokeStyle='#57ab5a'; bctx.lineWidth=2; bctx.beginPath();
-      grid.forEach((g,i)=>{const X=px(g[0]),Y=py(pred[i]); i?bctx.lineTo(X,Y):bctx.moveTo(X,Y);});
-      bctx.stroke();
+    TRAIN.X.forEach((p,i)=>{bctx.beginPath();bctx.arc(px(p[0]),py(TRAIN.Y[i]),2.2,0,7);bctx.fill();});
+    if(TRAIN.model){
+      const grid=[];for(let i=0;i<=80;i++)grid.push([x0+(x1-x0)*i/80,0]);
+      const pred=tf.tidy(()=>TRAIN.model.predict(tf.tensor2d(grid)).dataSync());
+      bctx.strokeStyle='#57ab5a';bctx.lineWidth=2;bctx.beginPath();
+      grid.forEach((g,i)=>{i?bctx.lineTo(px(g[0]),py(pred[i])):bctx.moveTo(px(g[0]),py(pred[i]));});bctx.stroke();
     }
-    $('vizTitle').textContent='曲线拟合（实时）';
-  } else {
-    // 决策边界
-    if(S.model){
-      const N=60, grid=[];
-      for(let i=0;i<N;i++) for(let j=0;j<N;j++) grid.push([x0+(x1-x0)*i/(N-1), y0+(y1-y0)*j/(N-1)]);
-      const pred=tf.tidy(()=>S.model.predict(tf.tensor2d(grid)).dataSync());
-      const cw=(W-20)/N, ch=(H-20)/N;
-      for(let i=0;i<N;i++) for(let j=0;j<N;j++){
+    if($('vizTitle'))$('vizTitle').textContent='曲线拟合（实时）';
+  }else{
+    if(TRAIN.model){
+      const N=60,grid=[];
+      for(let i=0;i<N;i++)for(let j=0;j<N;j++)grid.push([x0+(x1-x0)*i/(N-1),y0+(y1-y0)*j/(N-1)]);
+      const pred=tf.tidy(()=>TRAIN.model.predict(tf.tensor2d(grid)).dataSync());
+      const cw=(W-20)/N,ch=(H-20)/N;
+      for(let i=0;i<N;i++)for(let j=0;j<N;j++){
         const v=pred[i*N+j];
         bctx.fillStyle=`rgba(${v>0.5?'229,83,75':'83,155,245'},${(Math.abs(v-0.5)*1.6).toFixed(2)})`;
-        bctx.fillRect(px(grid[i*N+j][0])-cw/2, py(grid[i*N+j][1])-ch/2, cw+1, ch+1);
+        bctx.fillRect(px(grid[i*N+j][0])-cw/2,py(grid[i*N+j][1])-ch/2,cw+1,ch+1);
       }
     }
-    S.X.forEach((p,i)=>{
-      bctx.fillStyle=S.Y[i]>0.5?'#e5534b':'#539bf5';
-      bctx.beginPath();bctx.arc(px(p[0]),py(p[1]),2.4,0,7);bctx.fill();
-    });
-    $('vizTitle').textContent='决策边界（实时）';
+    TRAIN.X.forEach((p,i)=>{bctx.fillStyle=TRAIN.Y[i]>0.5?'#e5534b':'#539bf5';bctx.beginPath();bctx.arc(px(p[0]),py(p[1]),2.4,0,7);bctx.fill();});
+    if($('vizTitle'))$('vizTitle').textContent='决策边界（实时）';
   }
-  $('vizInfo').textContent=S.X.length+' 样本';
+  if($('vizInfo'))$('vizInfo').textContent=TRAIN.X.length+' 样本';
 }
 
-/* ================= 训练核心（真实） ================= */
-function cfgSummary(){
-  return {data:$('cfgData').value, arch:ARCHS[$('cfgHidden').value-1].join('x'),
-    epochs:+$('cfgEpochs').value, batch:+$('cfgBatch').value, lr:lrVal(), opt:curOpt};
-}
+/* ---- 训练流程 ---- */
+function cfgSummary(){return{data:$('cfgData').value,arch:ARCHS[$('cfgHidden').value-1].join('x'),epochs:+$('cfgEpochs').value,batch:+$('cfgBatch').value,lr:lrVal(),opt:TRAIN.cfgOpt};}
 async function startTrain(cmdCfg){
-  if(S.running){ log('已有任务在运行，请先 stop 或等待完成。','t-yellow'); return; }
-  let ds;
-  try{ ds=getDataset(); }catch(e){ log(e.message,'t-red'); return; }
-  if(S.model){ S.model.dispose(); S.model=null; }
+  if(TRAIN.running){log('已有任务在运行，请先 stop 或等待完成。','t-yellow');return;}
+  let ds; try{ds=getDataset();}catch(e){log(e.message,'t-red');return;}
+  if(TRAIN.model){TRAIN.model.dispose();TRAIN.model=null;}
   disposeData();
-  S.isReg=ds.isReg;
-  const X=tf.tensor2d(ds.X), Y=tf.tensor2d(ds.Y.map(v=>[v]));
-  S.X=ds.X; S.Y=ds.Y;
-  S.dataT={X,Y};
-  S.cfg=cmdCfg||cfgSummary();
-  const ep=Math.max(1,Math.min(2000,S.cfg.epochs));
-  S.totalEpochs=ep; S.epoch=0; S.loss=[]; S.acc=[];
-  S.model=buildModel(ds.X[0].length, ds.isReg);
-  const nParams=S.model.countParams();
-  S.running=true; S.paused=false;
-  S.cur={id:'run-'+String(S.seq++).padStart(3,'0'), data:$('cfgData').selectedOptions[0].textContent,
-    arch:S.cfg.arch, prog:0, metric:'--', st:'run'};
-  S.tasks.unshift(S.cur);
-  $('chartTaskName').textContent=`· ${S.cur.id} (${ds.isReg?'回归':'分类'}, ${nParams} 参数)`;
-  $('btnStart').disabled=true; $('btnPause').disabled=false; $('btnStop').disabled=false;
-  $('stAccName').textContent=ds.isReg?'MSE':'训练集准确率';
-  log(`任务 <span class="t-purple">${S.cur.id}</span> 启动：${ds.isReg?'回归':'二分类'} | 样本 ${ds.X.length} | 结构 ${ds.X[0].length}→${S.cfg.arch}→1 | ${nParams} 参数`,'t-green');
-  log(`优化器 ${S.cfg.opt} | lr=${S.cfg.lr} | batch=${S.cfg.batch} | epochs=${ep} | 后端 ${tf.getBackend()}`,'t-dim');
-  renderTasks(); chart.setOption(chartOpt()); drawViz();
-  let t0=performance.now(), done0=S.epoch;
-  const speedTimer=setInterval(()=>{
-    const dt=(performance.now()-t0)/1000, de=S.epoch-done0;
-    $('stSpeed').textContent=(de/dt).toFixed(1);
-    t0=performance.now(); done0=S.epoch;
+  TRAIN.isReg=ds.isReg; TRAIN.X=ds.X; TRAIN.Y=ds.Y;
+  TRAIN.dataT={X:tf.tensor2d(ds.X),Y:tf.tensor2d(ds.Y.map(v=>[v]))};
+  TRAIN.cfg=cmdCfg||cfgSummary();
+  const ep=Math.max(1,Math.min(2000,TRAIN.cfg.epochs));
+  TRAIN.totalEpochs=ep;TRAIN.epoch=0;TRAIN.loss=[];TRAIN.acc=[];
+  TRAIN.model=buildModel(ds.X[0].length,ds.isReg);
+  const nParams=TRAIN.model.countParams();
+  TRAIN.running=true;TRAIN.paused=false;
+  TRAIN.cur={id:'run-'+String(TRAIN.seq++).padStart(3,'0'),data:$('cfgData').selectedOptions[0].textContent,arch:TRAIN.cfg.arch,prog:0,metric:'--',st:'run'};
+  TRAIN.tasks.unshift(TRAIN.cur);saveTasks(TRAIN.tasks);
+  if($('chartTaskName'))$('chartTaskName').textContent=`· ${TRAIN.cur.id} (${ds.isReg?'回归':'分类'}, ${nParams} 参数)`;
+  setBtns(true);
+  if($('stAccName'))$('stAccName').textContent=ds.isReg?'MSE':'训练集准确率';
+  log(`任务 <span class="t-purple">${TRAIN.cur.id}</span> 启动 @ <span class="t-cyan">${MY_NODE.name}</span>：${ds.isReg?'回归':'二分类'} | 样本 ${ds.X.length} | 结构 ${ds.X[0].length}→${TRAIN.cfg.arch}→1 | ${nParams} 参数`,'t-green');
+  log(`优化器 ${TRAIN.cfg.opt} | lr=${TRAIN.cfg.lr} | batch=${TRAIN.cfg.batch} | epochs=${ep} | 后端 ${tf.getBackend()}`,'t-dim');
+  renderTasks&&renderTasks(); if(chart)chart.setOption(chartOpt()); drawViz();
+  let t0=performance.now(),e0=0;
+  TRAIN.speedTimer=setInterval(()=>{
+    const dt=(performance.now()-t0)/1000,de=TRAIN.epoch-e0;
+    if($('stSpeed'))$('stSpeed').textContent=(de/dt).toFixed(1);
+    t0=performance.now();e0=TRAIN.epoch;
   },1000);
-  S.speedTimer=speedTimer;
   await fitLoop();
 }
 async function fitLoop(){
-  const remaining=S.totalEpochs-S.epoch;
+  const remaining=TRAIN.totalEpochs-TRAIN.epoch;
   if(remaining<=0) return finishTrain();
-  await S.model.fit(S.dataT.X, S.dataT.Y, {
-    epochs:S.totalEpochs, initialEpoch:S.epoch,
-    batchSize:S.cfg.batch, shuffle:true, validationSplit:0.15,
-    callbacks:{
-      onEpochEnd: async (ep, logs)=>{
-        S.epoch=ep+1;
-        const l=logs.loss, m=S.isReg?logs.mse:logs.acc;
-        S.loss.push(+l.toFixed(5)); S.acc.push(+m.toFixed(5));
-        S.cur.prog=Math.round(S.epoch/S.totalEpochs*100);
-        S.cur.metric=S.isReg?`loss ${l.toFixed(4)}`:`loss ${l.toFixed(4)} / acc ${(m*100).toFixed(1)}%`;
-        $('stEpoch').textContent=`epoch ${S.epoch} / ${S.totalEpochs}`;
-        $('stLoss').textContent=l.toFixed(4);
-        $('stAcc').textContent=S.isReg?m.toFixed(4):(m*100).toFixed(1)+'%';
-        chart.setOption(chartOpt());
-        if(S.epoch%2===0||S.epoch===S.totalEpochs) drawViz();
-        if(S.epoch%10===0||S.epoch===1) log(`epoch ${S.epoch}/${S.totalEpochs} - loss: <span class="t-red">${l.toFixed(5)}</span> - ${S.isReg?'mse':'acc'}: <span class="t-blue">${S.isReg?m.toFixed(5):(m*100).toFixed(2)+'%'}</span> - val_loss: ${logs.val_loss?logs.val_loss.toFixed(5):'--'}`);
-        renderTasks();
-        if(S.paused||!S.running) S.model.stopTraining=true;
-        await tf.nextFrame();
-      }
-    }
-  });
-  if(S.running && !S.paused && S.epoch>=S.totalEpochs) finishTrain();
+  await TRAIN.model.fit(TRAIN.dataT.X,TRAIN.dataT.Y,{
+    epochs:TRAIN.totalEpochs,initialEpoch:TRAIN.epoch,batchSize:TRAIN.cfg.batch,shuffle:true,validationSplit:0.15,
+    callbacks:{onEpochEnd:async(ep,logs)=>{
+      TRAIN.epoch=ep+1;
+      const l=logs.loss,m=TRAIN.isReg?logs.mse:logs.acc;
+      TRAIN.loss.push(+l.toFixed(5));TRAIN.acc.push(+m.toFixed(5));
+      TRAIN.cur.prog=Math.round(TRAIN.epoch/TRAIN.totalEpochs*100);
+      TRAIN.cur.metric=TRAIN.isReg?`loss ${l.toFixed(4)}`:`loss ${l.toFixed(4)} / acc ${(m*100).toFixed(1)}%`;
+      if($('stEpoch'))$('stEpoch').textContent=`epoch ${TRAIN.epoch} / ${TRAIN.totalEpochs}`;
+      if($('stLoss'))$('stLoss').textContent=l.toFixed(4);
+      if($('stAcc'))$('stAcc').textContent=TRAIN.isReg?m.toFixed(4):(m*100).toFixed(1)+'%';
+      if(chart)chart.setOption(chartOpt());
+      if(TRAIN.epoch%2===0||TRAIN.epoch===TRAIN.totalEpochs)drawViz();
+      if(TRAIN.epoch%10===0||TRAIN.epoch===1)log(`epoch ${TRAIN.epoch}/${TRAIN.totalEpochs} - loss: <span class="t-red">${l.toFixed(5)}</span> - ${TRAIN.isReg?'mse':'acc'}: <span class="t-blue">${TRAIN.isReg?m.toFixed(5):(m*100).toFixed(2)+'%'}</span> - val_loss: ${logs.val_loss?logs.val_loss.toFixed(5):'--'}`);
+      renderTasks&&renderTasks();
+      if(TRAIN.paused||!TRAIN.running)TRAIN.model.stopTraining=true;
+      await tf.nextFrame();
+    }}});
+  if(TRAIN.running&&!TRAIN.paused&&TRAIN.epoch>=TRAIN.totalEpochs)finishTrain();
 }
-function cleanupRun(){
-  clearInterval(S.speedTimer); S.running=false; S.paused=false;
-  $('btnStart').disabled=false; $('btnPause').disabled=true; $('btnStop').disabled=true;
-  $('btnPause').innerHTML='&#10073;&#10073; 暂停';
-  $('stStatus').textContent='空闲'; $('stStatus').style.color='var(--text-dim)';
-  $('stSpeed').textContent='--';
+function setBtns(running,paused){
+  if(!$('btnStart'))return;
+  $('btnStart').disabled=running;
+  $('btnPause').disabled=!running;
+  $('btnStop').disabled=!running;
+  $('btnPause').innerHTML=paused?'&#9654; 继续':'&#10073;&#10073; 暂停';
+  if($('btnExportModel'))$('btnExportModel').disabled=!TRAIN.model;
 }
 function finishTrain(){
-  S.cur.prog=100; S.cur.st='done';
-  cleanupRun(); $('btnExportModel').disabled=false;
-  const best=S.isReg?Math.min(...S.loss).toFixed(5):Math.max(...S.acc)*100;
-  log(`任务 ${S.cur.id} 训练完成！${S.isReg?'最低 loss':'最佳 acc'}: <span class="t-green">${best}${S.isReg?'':'%'}</span>，可点击「导出模型」下载权重。`,'t-green');
-  drawViz(); renderTasks();
+  TRAIN.cur.prog=100;TRAIN.cur.st='done';saveTasks(TRAIN.tasks);
+  cleanupRun();
+  const best=TRAIN.isReg?Math.min(...TRAIN.loss).toFixed(5):(Math.max(...TRAIN.acc)*100).toFixed(2);
+  log(`任务 ${TRAIN.cur.id} 训练完成！${TRAIN.isReg?'最低 loss':'最佳 acc'}: <span class="t-green">${best}${TRAIN.isReg?'':'%'}</span>，已存入任务列表，可导出权重。`,'t-green');
+  drawViz();renderTasks&&renderTasks();
 }
 function pauseTrain(p){
-  if(!S.running) return;
-  S.paused=p; S.cur.st=p?'pause':'run';
-  $('btnPause').innerHTML=p?'&#9654; 继续':'&#10073;&#10073; 暂停';
-  $('stStatus').textContent=p?'已暂停':'训练中';
-  $('stStatus').style.color=p?'var(--yellow)':'var(--green)';
-  log(p?`任务已暂停于 epoch ${S.epoch}（权重保留，可随时继续）`:'任务恢复，继续训练...','t-yellow');
-  renderTasks();
-  if(!p) fitLoop();
+  if(!TRAIN.running)return;
+  TRAIN.paused=p;TRAIN.cur.st=p?'pause':'run';saveTasks(TRAIN.tasks);
+  setBtns(true,p);
+  log(p?`任务已暂停于 epoch ${TRAIN.epoch}（权重保留，可随时继续）`:'任务恢复，继续训练...','t-yellow');
+  renderTasks&&renderTasks();
+  if(!p)fitLoop();
 }
 function stopTrain(src){
-  if(!S.running) return;
-  S.cur.st='stop';
+  if(!TRAIN.running)return;
+  TRAIN.cur.st='stop';saveTasks(TRAIN.tasks);
   cleanupRun();
-  $('btnExportModel').disabled=false;
-  log(`任务 ${S.cur.id} 已停止（${src}），当前权重保留，可导出。`,'t-red');
-  renderTasks();
+  log(`任务 ${TRAIN.cur.id} 已停止（${src}），当前权重保留，可导出。`,'t-red');
+  renderTasks&&renderTasks();
 }
-function disposeData(){ if(S.dataT){ S.dataT.X.dispose(); S.dataT.Y.dispose(); S.dataT=null; } }
-$('btnStart').onclick=()=>startTrain();
-$('btnPause').onclick=()=>pauseTrain(!S.paused);
-$('btnStop').onclick=()=>stopTrain('手动停止');
-$('btnExportModel').onclick=async ()=>{
-  if(!S.model) return;
-  await S.model.save('downloads://neuralab-model');
-  log('模型已导出（model.json + weights.bin 下载到本地）','t-green');
+function cleanupRun(){
+  clearInterval(TRAIN.speedTimer);TRAIN.running=false;TRAIN.paused=false;
+  setBtns(false);
+  if($('stStatus')){$('stStatus').textContent='空闲';$('stStatus').style.color='var(--text-dim)';}
+  if($('stSpeed'))$('stSpeed').textContent='--';
+}
+function disposeData(){if(TRAIN.dataT){TRAIN.dataT.X.dispose();TRAIN.dataT.Y.dispose();TRAIN.dataT=null;}}
+
+</script>
+<script>
+initShell('train','训练面板');
+$('nodeTag').textContent=MY_NODE.name;
+$('termUser').textContent=MY_NODE.name;
+
+TRAIN.cfgOpt='adam';
+document.querySelectorAll('.opt-btn').forEach(b=>b.onclick=()=>{
+  TRAIN.cfgOpt=b.dataset.opt;
+  document.querySelectorAll('.opt-btn').forEach(x=>{x.className='btn btn-ghost flex-1 opt-btn !py-1.5'});
+  b.className='btn btn-primary flex-1 opt-btn !py-1.5';
+});
+$('cfgLr').oninput=e=>{$('lrVal').textContent='1e'+e.target.value;};
+$('cfgHidden').oninput=e=>{$('archVal').textContent=ARCHS[e.target.value-1].join(' x ');};
+$('cfgData').onchange=e=>{$('csvRow').classList.toggle('hidden',e.target.value!=='csv');};
+$('btnCsv').onclick=()=>$('csvFile').click();
+$('csvFile').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{TRAIN.csvText=r.result;$('csvName').textContent=f.name;log(`CSV 已加载：${f.name}（${r.result.trim().split(/\r?\n/).length} 行）`,'t-green');};
+  r.readAsText(f);
 };
 
-/* ================= 任务表 / 内存监控 ================= */
 const ST_BADGE={run:'<span class="badge b-run">训练中</span>',pause:'<span class="badge b-pause">已暂停</span>',done:'<span class="badge b-done">已完成</span>',stop:'<span class="badge b-stop">已停止</span>',fail:'<span class="badge b-fail">失败</span>'};
 function renderTasks(){
-  $('taskTable').innerHTML=S.tasks.map(t=>`<tr>
-    <td class="mono text-[#539bf5]">${t.id}</td><td>${t.data}</td><td class="mono text-xs">${t.arch}</td>
-    <td style="min-width:120px"><div class="progress"><div style="width:${t.prog}%"></div></div><span class="text-[11px] text-[#768390] mono">${t.prog}%</span></td>
-    <td class="mono text-xs">${t.metric}</td><td>${ST_BADGE[t.st]}</td>
-  </tr>`).join('');
-  $('taskEmpty').classList.toggle('hidden',S.tasks.length>0);
-  $('taskCount').textContent=S.tasks.length;
-  $('stStatus').textContent=S.running?(S.paused?'已暂停':'训练中'):'空闲';
-  $('stStatus').style.color=S.running?(S.paused?'var(--yellow)':'var(--green)'):'var(--text-dim)';
+  TRAIN.tasks=loadTasks();
+  setBtns(TRAIN.running,TRAIN.paused);
 }
 setInterval(()=>{
   const mem=tf.memory();
-  $('tensorCnt').textContent=mem.numTensors;
-  const mb=(mem.numBytes/1048576).toFixed(1);
-  $('memTxt').textContent=mb+' MB';
-  $('memBar').style.width=Math.min(100,mem.numBytes/1048576/4)+'%';
+  if($('backendTxt')){}
 },1500);
-
-/* ================= 命令行 ================= */
-const CMDS={
-  help(){ logRaw(`<span class="t-cyan">可用命令：</span>
-    <br>&nbsp;&nbsp;<span class="t-yellow">train [--epochs N] [--lr X] [--batch N]</span>  启动真实训练
-    <br>&nbsp;&nbsp;<span class="t-yellow">pause / resume / stop</span>  控制当前任务
-    <br>&nbsp;&nbsp;<span class="t-yellow">status</span>  查看后端与训练状态
-    <br>&nbsp;&nbsp;<span class="t-yellow">summary</span>  打印网络结构
-    <br>&nbsp;&nbsp;<span class="t-yellow">eval</span>  在全部数据上评估模型
-    <br>&nbsp;&nbsp;<span class="t-yellow">export</span>  导出模型权重
-    <br>&nbsp;&nbsp;<span class="t-yellow">ls tasks / ls datasets</span>  列出资源
-    <br>&nbsp;&nbsp;<span class="t-yellow">clear</span>  清空终端`);},
-  clear(){ $('termBody').innerHTML=''; $('termBody2').innerHTML=''; },
-  status(){
-    log(`TF.js ${tf.version.tfjs} | 后端 ${tf.getBackend()} | 张量 ${tf.memory().numTensors} 个 (${(tf.memory().numBytes/1048576).toFixed(1)} MB)`,'t-blue');
-    if(S.running) log(`训练中：epoch ${S.epoch}/${S.totalEpochs}${S.paused?'（已暂停）':''} | loss ${S.loss.slice(-1)[0]??'--'}`,'t-purple');
-    else log('当前空闲。','t-dim');
-  },
-  stop(){ stopTrain('命令行 stop'); },
-  pause(){ pauseTrain(true); },
-  resume(){ pauseTrain(false); },
-  export(){ $('btnExportModel').click(); },
-  summary(){ if(S.model){ const lines=[]; S.model.layers.forEach((l,i)=>lines.push(`${i}: ${l.name}  out=[${l.outputShape.slice(1)}]  params=${l.countParams()}`)); lines.forEach(s=>log(s,'t-blue')); log(`总参数: ${S.model.countParams()}`,'t-green'); } else log('尚无模型，先 train。','t-yellow'); },
-  async eval(){
-    if(!S.model||!S.dataT){ log('尚无模型，先 train。','t-yellow'); return; }
-    const r=await S.model.evaluate(S.dataT.X,S.dataT.Y);
-    const vals=Array.isArray(r)?r:[r];
-    log(`评估结果: loss=${vals[0].dataSync()[0].toFixed(5)}${vals[1]?' , metric='+vals[1].dataSync()[0].toFixed(5):''}`,'t-green');
-    vals.forEach(v=>v.dispose());
-  },
+$('btnStart').onclick=()=>startTrain();
+$('btnPause').onclick=()=>pauseTrain(!TRAIN.paused);
+$('btnStop').onclick=()=>stopTrain('手动停止');
+$('btnExportModel').onclick=async()=>{
+  if(!TRAIN.model)return;
+  await TRAIN.model.save('downloads://neuralab-model');
+  log('模型已导出（model.json + weights.bin 下载到本地）','t-green');
 };
-function runCmd(raw){
-  const line=raw.trim(); if(!line) return;
-  logRaw(`<span class="t-green">admin@neuralab</span><span class="t-dim">:~$</span> <span style="color:#cdd9e5">${line.replace(/</g,'&lt;')}</span>`);
-  const parts=line.split(/\s+/), cmd=parts[0].toLowerCase();
-  if(cmd==='train'){
-    const c=cfgSummary();
-    for(let i=1;i<parts.length-1;i+=2){
-      if(parts[i]==='--epochs') c.epochs=+parts[i+1];
-      if(parts[i]==='--lr') c.lr=+parts[i+1];
-      if(parts[i]==='--batch') c.batch=+parts[i+1];
-    }
-    $('cfgEpochs').value=c.epochs;
-    startTrain(c); return;
+$('btnExport').onclick=()=>{const a=document.createElement('a');a.href=chart.getDataURL({pixelRatio:2});a.download='training-curve.png';a.click();log('训练曲线已导出 PNG','t-green');};
+
+bindTermInputs(parts=>{
+  const c=cfgSummary();
+  for(let i=1;i<parts.length-1;i+=2){
+    if(parts[i]==='--epochs')c.epochs=+parts[i+1];
+    if(parts[i]==='--lr')c.lr=+parts[i+1];
+    if(parts[i]==='--batch')c.batch=+parts[i+1];
   }
-  if(cmd==='ls'){
-    const w=(parts[1]||'').toLowerCase();
-    if(w==='tasks') S.tasks.forEach(t=>log(`${t.id}  ${t.data}  ${t.metric}  ${t.st}`,'t-blue'));
-    else if(w==='datasets') DS_META.forEach(d=>log(`${d[0]}  ${d[1]}  ${d[2]}`,'t-blue'));
-    else log('用法: ls tasks|datasets','t-yellow');
-    return;
-  }
-  (CMDS[cmd]||(()=>log(`未知命令: ${cmd}，输入 help 查看帮助`,'t-red')))();
-}
-[['termInput'],['termInput2']].forEach(([id])=>{
-  $(id).addEventListener('keydown',e=>{ if(e.key==='Enter'){ runCmd(e.target.value); e.target.value=''; }});
+  $('cfgEpochs').value=c.epochs;
+  startTrain(c);
 });
 
-/* ================= 数据集视图 ================= */
-$('datasetGrid').innerHTML=DS_META.map(d=>`<div class="panel stat-card hover:border-[#444c56] transition cursor-pointer" onclick="document.getElementById('cfgData').value='${d[0]}';document.querySelector('[data-view=dashboard]').click()">
-  <div class="text-sm font-semibold text-[#cdd9e5]">${d[1]}</div>
-  <div class="text-xs text-[#768390] mt-1">${d[2]}</div>
-  <div class="flex justify-between mt-3 text-xs"><span class="badge b-done">${d[3]}</span><span class="mono text-[#768390]">${d[0]}</span></div>
-</div>`).join('');
-
-/* ================= 视图切换 ================= */
-document.querySelectorAll('.nav-item').forEach(n=>n.onclick=()=>{
-  document.querySelectorAll('.nav-item').forEach(x=>x.classList.remove('active'));
-  n.classList.add('active');
-  ['dashboard','tasks','datasets','terminal'].forEach(v=>$('view-'+v).classList.toggle('hidden',v!==n.dataset.view));
-  if(n.dataset.view==='dashboard'){ setTimeout(()=>{chart.resize();drawViz();},50); }
-});
-$('btnRefreshTasks').onclick=()=>{renderTasks();log('任务列表已刷新','t-dim')};
-
-/* ================= 启动 ================= */
+/* 启动 */
+chart=echarts.init($('chart'),null,{renderer:'canvas'});
+chart.setOption(chartOpt());
+window.addEventListener('resize',()=>chart.resize());
 (async()=>{
-  try{
-    await tf.setBackend('webgl'); await tf.ready();
-  }catch(e){ await tf.setBackend('cpu'); await tf.ready(); }
+  try{await tf.setBackend('webgl');await tf.ready();}
+  catch(e){await tf.setBackend('cpu');await tf.ready();}
   $('backendTxt').textContent=`TF.js ${tf.version.tfjs} · ${tf.getBackend().toUpperCase()} 加速`;
-  log(`NeuraLab 真实训练环境就绪：TensorFlow.js ${tf.version.tfjs}，后端 <span class="t-cyan">${tf.getBackend()}</span>`,'t-green');
+  log(`NeuraLab 真实训练环境就绪：TensorFlow.js ${tf.version.tfjs}，后端 <span class="t-cyan">${tf.getBackend()}</span>，本机节点 <span class="t-purple">${MY_NODE.name}</span> 已注册到集群`,'t-green');
   log('选择数据集后点击「开始训练」，或在终端输入 train。输入 help 查看命令。','t-dim');
+  if(new URLSearchParams(location.search).get('auto')==='1') startTrain();
 })();
-renderTasks();
 </script>
 </body>
 </html>
