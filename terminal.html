@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeuraLab - 终端</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2128; --border:#2d333b;
+  --text:#adbac7; --text-dim:#768390; --accent:#539bf5; --green:#57ab5a;
+  --red:#e5534b; --yellow:#c69026; --purple:#b083f0; --cyan:#39c5cf;
+}
+*{scrollbar-width:thin;scrollbar-color:#2d333b transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:#2d333b;border-radius:4px}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif}
+.mono{font-family:'Cascadia Code','JetBrains Mono',Consolas,monospace}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:8px}
+.panel-hd{border-bottom:1px solid var(--border);padding:10px 14px;display:flex;align-items:center;justify-content:space-between}
+.panel-title{font-size:13px;font-weight:600;color:#cdd9e5;letter-spacing:.3px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;border:1px solid transparent;user-select:none}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover:not(:disabled){background:#6caff8}
+.btn-green{background:var(--green);color:#fff}
+.btn-green:hover:not(:disabled){background:#6bc46d}
+.btn-red{background:transparent;border-color:var(--red);color:var(--red)}
+.btn-red:hover:not(:disabled){background:rgba(229,83,75,.12)}
+.btn-yellow{background:transparent;border-color:var(--yellow);color:var(--yellow)}
+.btn-yellow:hover:not(:disabled){background:rgba(198,144,38,.12)}
+.btn-ghost{background:var(--panel2);border-color:var(--border);color:var(--text)}
+.btn-ghost:hover:not(:disabled){border-color:#444c56;color:#cdd9e5}
+.sel,input[type=number]{background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px;padding:7px 10px;outline:none;transition:.15s;width:100%}
+.sel:focus,input[type=number]:focus{border-color:var(--accent)}
+.stat-card{padding:14px 16px}
+.stat-label{font-size:12px;color:var(--text-dim)}
+.stat-value{font-size:24px;font-weight:700;color:#cdd9e5;margin-top:2px}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:600}
+.b-run{background:rgba(87,171,90,.15);color:var(--green)}
+.b-stop{background:rgba(118,131,144,.18);color:var(--text-dim)}
+.b-pause{background:rgba(198,144,38,.15);color:var(--yellow)}
+.b-done{background:rgba(83,155,245,.15);color:var(--accent)}
+.b-fail{background:rgba(229,83,75,.15);color:var(--red)}
+.b-online{background:rgba(87,171,90,.15);color:var(--green)}
+.b-offline{background:rgba(118,131,144,.18);color:var(--text-dim)}
+.term{background:#0a0d12;border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column}
+.term-body{flex:1;overflow-y:auto;padding:10px 14px;font-size:12.5px;line-height:1.7;min-height:160px;max-height:230px}
+.t-dim{color:var(--text-dim)} .t-green{color:var(--green)} .t-red{color:var(--red)}
+.t-yellow{color:var(--yellow)} .t-blue{color:var(--accent)} .t-purple{color:var(--purple)} .t-cyan{color:var(--cyan)}
+.term-input{display:flex;align-items:center;gap:8px;border-top:1px solid var(--border);padding:8px 14px}
+.term-input input{flex:1;background:transparent;border:none;outline:none;color:#cdd9e5;font-size:13px}
+.pulse{animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+table{border-collapse:collapse;width:100%}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-dim);text-align:left;padding:8px 14px;border-bottom:1px solid var(--border)}
+td{font-size:13px;padding:10px 14px;border-bottom:1px solid #21262d}
+tr:hover td{background:var(--panel2)}
+.progress{height:6px;background:#21262d;border-radius:3px;overflow:hidden}
+.progress>div{height:100%;background:var(--accent);border-radius:3px;transition:width .3s}
+.slider{-webkit-appearance:none;width:100%;height:4px;background:#21262d;border-radius:2px;outline:none}
+.slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer}
+.fadein{animation:fi .35s ease}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#boundary{width:100%;border-radius:6px;background:#0a0d12}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--text-dim);transition:.15s;border-left:2px solid transparent;text-decoration:none}
+.nav-item:hover{background:var(--panel2);color:var(--text)}
+.nav-item.active{background:var(--panel2);color:var(--accent);border-left-color:var(--accent)}
+.node-card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;transition:.2s}
+.node-card.online{border-color:rgba(87,171,90,.45);box-shadow:0 0 14px rgba(87,171,90,.08)}
+.node-card.offline{opacity:.55}
+.rack-led{width:9px;height:9px;border-radius:50%}
+
+</style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+<header class="flex items-center justify-between px-5 h-14 border-b border-[#2d333b] bg-[#161b22] shrink-0">
+  <div class="flex items-center gap-3">
+    <div class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-white text-sm" style="background:linear-gradient(135deg,#539bf5,#b083f0)">N</div>
+    <span class="font-semibold text-[#cdd9e5]">NeuraLab</span>
+    <div class="header-mid flex items-center"></div>
+  </div>
+  <div class="flex items-center gap-2">
+    <div class="w-7 h-7 rounded-full bg-[#b083f0] flex items-center justify-center text-xs font-bold text-white">我</div>
+    <span class="text-xs text-[#adbac7]">admin</span>
+  </div>
+</header>
+
+<div class="flex flex-1 overflow-hidden">
+  <aside class="w-52 shrink-0 border-r border-[#2d333b] bg-[#161b22] p-3 flex flex-col gap-1"></aside>
+
+  <main class="flex-1 p-5 fadein">
+    <div class="term" style="height:100%">
+      <div class="panel-hd"><span class="panel-title">全屏终端 · <span class="t-cyan" id="nodeTag"></span></span>
+        <span class="text-[10px] text-[#768390] mono">help 查看命令 · 收发全集群日志</span></div>
+      <div class="term-body mono !max-h-none" id="termBody" style="flex:1"></div>
+      <div class="term-input mono">
+        <span class="t-green" id="termUser"></span><span class="t-dim">:~$</span>
+        <input id="termInput" placeholder="输入命令..." autocomplete="off" spellcheck="false">
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ============ NeuraLab 公共脚本：导航、终端、超算节点代理 ============ */
+const PAGES=[
+  ['index.html','\u25A0 训练面板','train'],
+  ['cluster.html','\u2654 超算中心','cluster'],
+  ['tasks.html','\u2630 训练任务','tasks'],
+  ['datasets.html','\u2699 数据集','datasets'],
+  ['terminal.html','\u2328 终端','terminal'],
+];
+
+/* ---------- 节点代理：一台电脑(一个打开的页面) = 一台服务器 ---------- */
+const NODE_ID='node-'+Math.random().toString(36).slice(2,6).toUpperCase();
+const chan=new BroadcastChannel('neuralab-cluster');
+const logChan=new BroadcastChannel('neuralab-logs');
+
+function gpuName(){
+  try{
+    const c=document.createElement('canvas').getContext('webgl');
+    const ext=c.getExtension('WEBGL_debug_renderer_info');
+    return ext?c.getParameter(ext.UNMASKED_RENDERER_WEBGL):'WebGL 通用';
+  }catch(e){ return '未知'; }
+}
+const MY_NODE={
+  id:NODE_ID,
+  name:(navigator.platform||'PC').replace(/ /g,'')+'-'+NODE_ID.slice(-4),
+  cores:navigator.hardwareConcurrency||4,
+  memGB:(navigator.deviceMemory||Math.max(4,(performance.memory?performance.memory.jsHeapSizeLimit/1073741824:8))).toFixed?+(navigator.deviceMemory||8):8,
+  gpu:gpuName(),
+  page:location.pathname.split('/').pop()||'index.html',
+  ua:navigator.userAgent.includes('Mobile')?'移动端':'桌面端',
+  joined:Date.now(),
+};
+/* 简易负载探测：微型计算基准，估计主线程繁忙度 */
+let nodeLoad=2+Math.random()*6;
+setInterval(()=>{
+  const t0=performance.now();
+  let s=0; for(let i=0;i<3e5;i++) s+=Math.sqrt(i%97);
+  const dt=performance.now()-t0;
+  nodeLoad=Math.min(96, Math.max(1, nodeLoad*0.6 + (dt/2)*0.4));
+},2000);
+
+/* 节点心跳广播 */
+setInterval(()=>{ chan.postMessage({type:'hb', node:{...MY_NODE, load:+nodeLoad.toFixed(1)}}); },2500);
+chan.postMessage({type:'join', node:{...MY_NODE, load:+nodeLoad.toFixed(1)}});
+window.addEventListener('beforeunload',()=>chan.postMessage({type:'bye', id:NODE_ID}));
+
+/* ---------- 跨页面日志：任何页面记的日志，终端页同步显示 ---------- */
+function log(html, cls){
+  renderTerm(`[${ts()}] ${html}`, cls||'t-dim');
+  logChan.postMessage({html:`<span class="t-dim">[${ts()}]</span> ${html}`, cls:cls||'t-dim', from:NODE_ID});
+}
+logChan.onmessage=e=>{
+  if(e.data.from===NODE_ID) return;
+  renderTerm(e.data.html, e.data.cls);
+};
+function renderTerm(html, cls){
+  document.querySelectorAll('.term-body').forEach(b=>{
+    const d=document.createElement('div'); d.className=cls; d.innerHTML=html;
+    b.appendChild(d); b.scrollTop=b.scrollHeight;
+  });
+}
+const ts=()=>new Date().toTimeString().slice(0,8);
+const $=id=>document.getElementById(id);
+
+/* ---------- 任务存储 ---------- */
+function loadTasks(){ try{return JSON.parse(localStorage.getItem('nl-tasks')||'[]')}catch(e){return []} }
+function saveTasks(t){ localStorage.setItem('nl-tasks', JSON.stringify(t)); }
+
+/* ---------- 页面骨架注入 ---------- */
+function initShell(active, title){
+  document.title=`NeuraLab - ${title}`;
+  const nav=PAGES.map(p=>
+    `<a class="nav-item ${p[2]===active?'active':''}" href="${p[0]}">${p[1]}</a>`).join('');
+  document.querySelector('aside').innerHTML=`
+    <div class="text-[11px] uppercase tracking-wider text-[#768390] px-3 pb-2">工作台</div>
+    ${nav}
+    <div class="mt-auto panel p-3 text-xs text-[#768390]">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="dot bg-[#57ab5a] pulse"></span>
+        <span class="mono">${MY_NODE.name}</span>
+      </div>
+      <div>本机节点已上线，参与集群调度</div>
+      <div class="mt-1 mono">${MY_NODE.cores} 核 · ${MY_NODE.gpu.slice(0,26)}</div>
+    </div>`;
+  document.querySelector('header .header-mid').innerHTML=
+    `<span class="badge b-done ml-2">${title}</span>`;
+}
+
+/* ---------- 通用终端命令 ---------- */
+const CMDS={
+  help(){ logRaw(`<span class="t-cyan">可用命令：</span>
+    <br>&nbsp;&nbsp;<span class="t-yellow">train [--epochs N] [--lr X] [--batch N]</span>  启动真实训练（训练面板）
+    <br>&nbsp;&nbsp;<span class="t-yellow">nodes</span>  查看集群节点
+    <br>&nbsp;&nbsp;<span class="t-yellow">pause / resume / stop</span>  控制当前任务
+    <br>&nbsp;&nbsp;<span class="t-yellow">status / summary / eval / export</span>  状态与模型操作
+    <br>&nbsp;&nbsp;<span class="t-yellow">ls tasks / ls datasets</span>  列出资源
+    <br>&nbsp;&nbsp;<span class="t-yellow">clear</span>  清空终端`);},
+  clear(){ document.querySelectorAll('.term-body').forEach(b=>b.innerHTML=''); },
+  nodes(){ chan.postMessage({type:'ping', from:NODE_ID});
+    log(`本机节点 ${MY_NODE.name}（${MY_NODE.cores} 核）在线，已向全集群广播 ping`,'t-blue'); },
+};
+function runCmd(raw, extra={}){
+  const line=raw.trim(); if(!line) return;
+  logRaw(`<span class="t-green">${MY_NODE.name}</span><span class="t-dim">:~$</span> <span style="color:#cdd9e5">${line.replace(/</g,'&lt;')}</span>`);
+  const parts=line.split(/\s+/), cmd=parts[0].toLowerCase();
+  if(cmd==='train'){
+    if(typeof startTrain!=='function'){ location.href='index.html?auto=1'; return; }
+    return extra.onTrain?extra.onTrain(parts):null;
+  }
+  if(cmd==='ls'){
+    const w=(parts[1]||'').toLowerCase();
+    if(w==='tasks') loadTasks().forEach(t=>log(`${t.id}  ${t.data}  ${t.metric}  ${t.st}`,'t-blue'));
+    else if(w==='datasets') [['spiral','螺旋分类'],['moons','双月分类'],['xor','XOR 分类'],['sine','正弦回归'],['csv','上传 CSV']].forEach(d=>log(`${d[0]}  ${d[1]}`,'t-blue'));
+    else log('用法: ls tasks|datasets','t-yellow');
+    return;
+  }
+  (CMDS[cmd]||extra.fallback||(()=>log(`未知命令: ${cmd}，输入 help 查看帮助`,'t-red')))();
+}
+function logRaw(html){
+  document.querySelectorAll('.term-body').forEach(b=>{
+    const d=document.createElement('div'); d.innerHTML=html;
+    b.appendChild(d); b.scrollTop=b.scrollHeight;
+  });
+}
+function bindTermInputs(onTrain, fallback){
+  document.querySelectorAll('.term-input input').forEach(inp=>{
+    inp.addEventListener('keydown',e=>{
+      if(e.key==='Enter'){ runCmd(e.target.value,{onTrain,fallback}); e.target.value=''; }
+    });
+  });
+}
+
+</script>
+<script>
+initShell('terminal','终端');
+$('nodeTag').textContent=MY_NODE.name;
+$('termUser').textContent=MY_NODE.name;
+log(`终端已连接到集群日志总线，本机节点 <span class="t-purple">${MY_NODE.name}</span>。任何页面产生的日志都会同步到这里。`,'t-green');
+bindTermInputs(null,cmd=>log(`此命令需在「训练面板」执行：${cmd}`,'t-yellow'));
+</script>
+</body>
+</html>
