@@ -149,7 +149,7 @@ tr:hover td{background:var(--panel2)}
             <div class="flex justify-between text-[10px] text-[#768390] mt-1"><span>4</span><span>64 x 3层</span></div>
           </div>
           <div class="grid grid-cols-2 gap-3">
-            <div><label class="text-xs text-[#768390] block mb-1">Epochs</label><input type="number" id="cfgEpochs" value="80" min="1" max="2000"></div>
+            <div><label class="text-xs text-[#768390] block mb-1">Epochs（0 = 不限时一直训练）</label><input type="number" id="cfgEpochs" value="80" min="0"></div>
             <div><label class="text-xs text-[#768390] block mb-1">Batch Size</label>
               <select id="cfgBatch" class="sel"><option>8</option><option>16</option><option selected>32</option><option>64</option></select></div>
           </div>
@@ -297,7 +297,7 @@ function initShell(active, title){
 /* ---------- 通用终端命令 ---------- */
 const CMDS={
   help(){ logRaw(`<span class="t-cyan">可用命令：</span>
-    <br>&nbsp;&nbsp;<span class="t-yellow">train [--epochs N] [--lr X] [--batch N]</span>  启动真实训练（训练面板）
+    <br>&nbsp;&nbsp;<span class="t-yellow">train [--epochs N（0=不限时）] [--lr X] [--batch N]</span>  启动真实训练（训练面板）
     <br>&nbsp;&nbsp;<span class="t-yellow">nodes</span>  查看集群节点
     <br>&nbsp;&nbsp;<span class="t-yellow">pause / resume / stop</span>  控制当前任务
     <br>&nbsp;&nbsp;<span class="t-yellow">status / summary / eval / export</span>  状态与模型操作
@@ -432,7 +432,7 @@ async function startTrain(cmdCfg){
   TRAIN.isReg=ds.isReg; TRAIN.X=ds.X; TRAIN.Y=ds.Y;
   TRAIN.dataT={X:tf.tensor2d(ds.X),Y:tf.tensor2d(ds.Y.map(v=>[v]))};
   TRAIN.cfg=cmdCfg||cfgSummary();
-  const ep=Math.max(1,Math.min(2000,TRAIN.cfg.epochs));
+  const ep=TRAIN.cfg.epochs===0?Infinity:Math.max(1,TRAIN.cfg.epochs);
   TRAIN.totalEpochs=ep;TRAIN.epoch=0;TRAIN.loss=[];TRAIN.acc=[];
   TRAIN.model=buildModel(ds.X[0].length,ds.isReg);
   const nParams=TRAIN.model.countParams();
@@ -443,7 +443,7 @@ async function startTrain(cmdCfg){
   setBtns(true);
   if($('stAccName'))$('stAccName').textContent=ds.isReg?'MSE':'训练集准确率';
   log(`任务 <span class="t-purple">${TRAIN.cur.id}</span> 启动 @ <span class="t-cyan">${MY_NODE.name}</span>：${ds.isReg?'回归':'二分类'} | 样本 ${ds.X.length} | 结构 ${ds.X[0].length}→${TRAIN.cfg.arch}→1 | ${nParams} 参数`,'t-green');
-  log(`优化器 ${TRAIN.cfg.opt} | lr=${TRAIN.cfg.lr} | batch=${TRAIN.cfg.batch} | epochs=${ep} | 后端 ${tf.getBackend()}`,'t-dim');
+  log(`优化器 ${TRAIN.cfg.opt} | lr=${TRAIN.cfg.lr} | batch=${TRAIN.cfg.batch} | epochs=${ep===Infinity?'∞（不限时）':ep} | 后端 ${tf.getBackend()}`,'t-dim');
   renderTasks&&renderTasks(); if(chart)chart.setOption(chartOpt()); drawViz();
   let t0=performance.now(),e0=0;
   TRAIN.speedTimer=setInterval(()=>{
@@ -457,14 +457,14 @@ async function fitLoop(){
   const remaining=TRAIN.totalEpochs-TRAIN.epoch;
   if(remaining<=0) return finishTrain();
   await TRAIN.model.fit(TRAIN.dataT.X,TRAIN.dataT.Y,{
-    epochs:TRAIN.totalEpochs,initialEpoch:TRAIN.epoch,batchSize:TRAIN.cfg.batch,shuffle:true,validationSplit:0.15,
+    epochs:isFinite(TRAIN.totalEpochs)?TRAIN.totalEpochs:TRAIN.epoch+100000,initialEpoch:TRAIN.epoch,batchSize:TRAIN.cfg.batch,shuffle:true,validationSplit:0.15,
     callbacks:{onEpochEnd:async(ep,logs)=>{
       TRAIN.epoch=ep+1;
       const l=logs.loss,m=TRAIN.isReg?logs.mse:logs.acc;
       TRAIN.loss.push(+l.toFixed(5));TRAIN.acc.push(+m.toFixed(5));
-      TRAIN.cur.prog=Math.round(TRAIN.epoch/TRAIN.totalEpochs*100);
+      TRAIN.cur.prog=isFinite(TRAIN.totalEpochs)?Math.round(TRAIN.epoch/TRAIN.totalEpochs*100):TRAIN.epoch%100;
       TRAIN.cur.metric=TRAIN.isReg?`loss ${l.toFixed(4)}`:`loss ${l.toFixed(4)} / acc ${(m*100).toFixed(1)}%`;
-      if($('stEpoch'))$('stEpoch').textContent=`epoch ${TRAIN.epoch} / ${TRAIN.totalEpochs}`;
+      if($('stEpoch'))$('stEpoch').textContent=`epoch ${TRAIN.epoch} / ${isFinite(TRAIN.totalEpochs)?TRAIN.totalEpochs:'∞'}`;
       if($('stLoss'))$('stLoss').textContent=l.toFixed(4);
       if($('stAcc'))$('stAcc').textContent=TRAIN.isReg?m.toFixed(4):(m*100).toFixed(1)+'%';
       if(chart)chart.setOption(chartOpt());
@@ -474,7 +474,7 @@ async function fitLoop(){
       if(TRAIN.paused||!TRAIN.running)TRAIN.model.stopTraining=true;
       await tf.nextFrame();
     }}});
-  if(TRAIN.running&&!TRAIN.paused&&TRAIN.epoch>=TRAIN.totalEpochs)finishTrain();
+  if(TRAIN.running&&!TRAIN.paused){ if(isFinite(TRAIN.totalEpochs)){ if(TRAIN.epoch>=TRAIN.totalEpochs)finishTrain(); } else{ log('批次完成，自动续训（不限时模式）...','t-dim'); fitLoop(); } }
 }
 function setBtns(running,paused){
   if(!$('btnStart'))return;
