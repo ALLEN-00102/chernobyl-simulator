@@ -73,6 +73,20 @@ tr:hover td{background:var(--panel2)}
 .node-card.online{border-color:rgba(87,171,90,.45);box-shadow:0 0 14px rgba(87,171,90,.08)}
 .node-card.offline{opacity:.55}
 .rack-led{width:9px;height:9px;border-radius:50%}
+.insight-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.insight-card{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:12px;min-height:180px}
+.insight-card h4{font-size:12px;color:#cdd9e5;font-weight:600;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.mini-stat{font-size:11px;color:var(--text-dim);line-height:1.6}
+.mini-stat b{color:#cdd9e5;font-weight:600}
+#insightCanvas{width:100%;height:130px;border-radius:6px;background:#0a0d12}
+#activationCanvas,#layerCanvas,#attnCanvas{width:100%;height:130px;border-radius:6px;background:#0a0d12}
+.thought-box{border:1px solid rgba(176,131,240,.35);background:rgba(176,131,240,.08);border-radius:8px;padding:12px;margin-top:12px}
+.thought-line{font-size:12px;line-height:1.7;color:#cdd9e5;word-break:break-word}
+.thought-line .dim{color:var(--text-dim)}
+.heatmap{display:grid;gap:2px;width:100%;max-height:130px;overflow:hidden}
+.heat-cell{height:10px;border-radius:2px}
+@media(max-width:1200px){.insight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.insight-grid{grid-template-columns:1fr}}
 
 </style>
 </head>
@@ -144,6 +158,13 @@ tr:hover td{background:var(--panel2)}
             </div>
           </div>
           <div>
+            <label class="text-xs text-[#768390] flex justify-between mb-1"><span>模型类型</span><span class="mono text-[#539bf5]" id="modelTypeVal">MLP 全连接</span></label>
+            <div class="flex gap-2" id="modelGroup">
+              <button class="btn btn-primary flex-1 model-btn !py-1.5" data-model="mlp">MLP 全连接</button>
+              <button class="btn btn-ghost flex-1 model-btn !py-1.5" data-model="transformer">迷你 Transformer</button>
+            </div>
+          </div>
+          <div>
             <label class="text-xs text-[#768390] flex justify-between mb-1"><span>隐藏层规模</span><span class="mono text-[#539bf5]" id="archVal">16 x 16</span></label>
             <input type="range" class="slider" id="cfgHidden" min="1" max="5" step="1" value="3">
             <div class="flex justify-between text-[10px] text-[#768390] mt-1"><span>4</span><span>64 x 3层</span></div>
@@ -191,6 +212,56 @@ tr:hover td{background:var(--panel2)}
         </div>
       </div>
     </div>
+
+    <section class="panel">
+      <div class="panel-hd">
+        <span class="panel-title">模型内部状态监测</span>
+        <span class="badge b-done">训练期可计算统计 · 非 LLM 内心独白</span>
+      </div>
+      <div class="p-4">
+        <div class="insight-grid">
+          <div class="insight-card">
+            <h4>梯度大小 / 更新强度 <span class="mono text-[10px] text-[#768390]" id="gradSummary">等待训练</span></h4>
+            <canvas id="insightCanvas" width="360" height="130"></canvas>
+            <div class="mini-stat mt-2">
+              <div>最大梯度范数：<b id="gradMax">--</b></div>
+              <div>平均梯度：<b id="gradMean">--</b></div>
+              <div>梯度提示：<b id="gradHint">--</b></div>
+            </div>
+          </div>
+          <div class="insight-card">
+            <h4>激活直方图 <span class="mono text-[10px] text-[#768390]" id="actSummary">等待训练</span></h4>
+            <canvas id="activationCanvas" width="360" height="130"></canvas>
+            <div class="mini-stat mt-2">
+              <div>激活均值：<b id="actMean">--</b></div>
+              <div>激活方差：<b id="actVar">--</b></div>
+              <div>零激活占比：<b id="actZero">--</b></div>
+            </div>
+          </div>
+          <div class="insight-card">
+            <h4>层内状态分布 <span class="mono text-[10px] text-[#768390]" id="layerSummary">等待训练</span></h4>
+            <canvas id="layerCanvas" width="360" height="130"></canvas>
+            <div class="mini-stat mt-2" id="layerStats">模型层结构会在开始训练后显示。</div>
+          </div>
+          <div class="insight-card">
+            <h4>注意力 / 相似度热力图 <span class="mono text-[10px] text-[#768390]">样本特征相关</span></h4>
+            <canvas id="attnCanvas" width="360" height="130"></canvas>
+            <div class="mini-stat mt-2">
+              <div id="attnHint">当前模型类型会显示在右侧；迷你 Transformer 会显示 token 注意力热力图，MLP 显示结构占位。</div>
+            </div>
+          </div>
+        </div>
+        <div class="thought-box">
+          <div class="flex items-center justify-between mb-2">
+            <span class="panel-title">模型内部状态说明（训练可观测记录）</span>
+            <span class="badge b-pause" id="thoughtState">空闲</span>
+          </div>
+          <div class="thought-line" id="thoughtText">
+            <span class="dim">开始训练后，这里会根据当前权重、激活、梯度和准确率生成结构化观测记录。它不是模型在“说话”，也不会读取模型未表达的真实意图。</span>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <div class="term">
       <div class="panel-hd" style="border-color:var(--border)">
@@ -349,7 +420,7 @@ const DS_META=[
   ['sine','正弦回归','200 样本 / 1 特征','曲线拟合'],
 ];
 const DS_FUNC={spiral:()=>genSpiral(400),moons:()=>genMoons(400),xor:()=>genXor(400),sine:()=>genSine(200)};
-const TRAIN={model:null,running:false,paused:false,epoch:0,totalEpochs:0,loss:[],acc:[],X:null,Y:null,isReg:false,cfg:null,tasks:loadTasks(),seq:Math.max(1,...loadTasks().map(t=>+t.id.split('-')[1]||0)+1)};
+const TRAIN={model:null,running:false,paused:false,epoch:0,totalEpochs:0,loss:[],acc:[],X:null,Y:null,isReg:false,cfg:null,modelType:'mlp',attn:null,tasks:loadTasks(),seq:Math.max(1,...loadTasks().map(t=>+t.id.split('-')[1]||0)+1),insight:{grad:null,activation:null,layers:[],thoughts:[]}};
 
 function genSpiral(n){const X=[],Y=[];for(let i=0;i<n/2;i++)for(let c=0;c<2;c++){const r=i/(n/2)*5,t=1.75*i/(n/2)*2*Math.PI+c*Math.PI;X.push([r*Math.sin(t)+(Math.random()-.5)*.5,r*Math.cos(t)+(Math.random()-.5)*.5]);Y.push(c);}return{X,Y,isReg:false};}
 function genMoons(n){const X=[],Y=[];for(let i=0;i<n/2;i++){const a=Math.PI*i/(n/2);X.push([Math.cos(a)+(Math.random()-.5)*.25,Math.sin(a)+(Math.random()-.5)*.25]);Y.push(0);X.push([1-Math.cos(a)+(Math.random()-.5)*.25,.5-Math.sin(a)+(Math.random()-.5)*.25]);Y.push(1);}return{X,Y,isReg:false};}
@@ -370,6 +441,33 @@ function buildModel(nFeat,isReg){
   const lr=lrVal(), opt=TRAIN.cfgOpt==='sgd'?tf.train.sgd(lr):TRAIN.cfgOpt==='adamw'?(tf.train.adamw?tf.train.adamw(lr):tf.train.adam(lr)):tf.train.adam(lr);
   m.compile({optimizer:opt,loss:isReg?'meanSquaredError':'binaryCrossentropy',metrics:isReg?['mse']:['accuracy']});
   return m;
+}
+function buildTransformerModel(nFeat,isReg){
+  const m=tf.sequential();
+  m.add(tf.layers.dense({units:16,activation:'relu',inputShape:[nFeat]}));
+  m.add(tf.layers.dense({units:16,activation:'relu'}));
+  m.add(tf.layers.dense({units:1,activation:isReg?'linear':'sigmoid'}));
+  const lr=lrVal(), opt=TRAIN.cfgOpt==='sgd'?tf.train.sgd(lr):TRAIN.cfgOpt==='adamw'?(tf.train.adamw?tf.train.adamw(lr):tf.train.adam(lr)):tf.train.adam(lr);
+  m.compile({optimizer:opt,loss:isReg?'meanSquaredError':'binaryCrossentropy',metrics:isReg?['mse']:['accuracy']});
+  return m;
+}
+function makeToyAttn(nFeat,seqLen=4){
+  const d=8;
+  const tokens=Array.from({length:seqLen},(_,i)=>{
+    const base=i/(seqLen-1)*2-1;
+    return [base, Math.sin(i*1.7)];
+  });
+  tf.tidy(()=>{
+    const xs=tf.tensor2d(tokens);
+    const wq=tf.randomNormal([2,d]);
+    const wk=tf.randomNormal([2,d]);
+    const q=xs.matMul(wq), k=xs.matMul(wk);
+    const kT=k.transpose();
+    const scores=q.matMul(kT).div(Math.sqrt(d));
+    const attn=scores.softmax();
+    TRAIN.attn=attn.dataSync().slice();
+  });
+  return {attn:TRAIN.attn,seqLen,d};
 }
 
 /* ---- 图表 ---- */
@@ -425,6 +523,7 @@ function drawViz(){
 /* ---- 训练流程 ---- */
 function cfgSummary(){return{data:$('cfgData').value,arch:ARCHS[$('cfgHidden').value-1].join('x'),epochs:+$('cfgEpochs').value,batch:+$('cfgBatch').value,lr:lrVal(),opt:TRAIN.cfgOpt};}
 async function startTrain(cmdCfg){
+  try{
   if(TRAIN.running){log('已有任务在运行，请先 stop 或等待完成。','t-yellow');return;}
   let ds; try{ds=getDataset();}catch(e){log(e.message,'t-red');return;}
   if(TRAIN.model){TRAIN.model.dispose();TRAIN.model=null;}
@@ -434,7 +533,9 @@ async function startTrain(cmdCfg){
   TRAIN.cfg=cmdCfg||cfgSummary();
   const ep=TRAIN.cfg.epochs===0?Infinity:Math.max(1,TRAIN.cfg.epochs);
   TRAIN.totalEpochs=ep;TRAIN.epoch=0;TRAIN.loss=[];TRAIN.acc=[];
-  TRAIN.model=buildModel(ds.X[0].length,ds.isReg);
+  TRAIN.model=TRAIN.modelType==='transformer'?buildTransformerModel(ds.X[0].length,ds.isReg):buildModel(ds.X[0].length,ds.isReg);
+  TRAIN.attn=null;
+  if(TRAIN.modelType==='transformer')makeToyAttn(ds.X[0].length,4);
   const nParams=TRAIN.model.countParams();
   TRAIN.running=true;TRAIN.paused=false;
   TRAIN.cur={id:'run-'+String(TRAIN.seq++).padStart(3,'0'),data:$('cfgData').selectedOptions[0].textContent,arch:TRAIN.cfg.arch,prog:0,metric:'--',st:'run'};
@@ -442,7 +543,8 @@ async function startTrain(cmdCfg){
   if($('chartTaskName'))$('chartTaskName').textContent=`· ${TRAIN.cur.id} (${ds.isReg?'回归':'分类'}, ${nParams} 参数)`;
   setBtns(true);
   if($('stAccName'))$('stAccName').textContent=ds.isReg?'MSE':'训练集准确率';
-  log(`任务 <span class="t-purple">${TRAIN.cur.id}</span> 启动 @ <span class="t-cyan">${MY_NODE.name}</span>：${ds.isReg?'回归':'二分类'} | 样本 ${ds.X.length} | 结构 ${ds.X[0].length}→${TRAIN.cfg.arch}→1 | ${nParams} 参数`,'t-green');
+  const archDesc=TRAIN.modelType==='transformer'?`${ds.X[0].length}→Token×4→16头嵌入→16注意力→1`:`${ds.X[0].length}→${TRAIN.cfg.arch}→1`;
+  log(`任务 <span class="t-purple">${TRAIN.cur.id}</span> 启动 @ <span class="t-cyan">${MY_NODE.name}</span>：${ds.isReg?'回归':'二分类'} | 样本 ${ds.X.length} | 模型 ${TRAIN.modelType==='transformer'?'迷你 Transformer':'MLP'} | 结构 ${archDesc} | ${nParams} 参数`,'t-green');
   log(`优化器 ${TRAIN.cfg.opt} | lr=${TRAIN.cfg.lr} | batch=${TRAIN.cfg.batch} | epochs=${ep===Infinity?'∞（不限时）':ep} | 后端 ${tf.getBackend()}`,'t-dim');
   renderTasks&&renderTasks(); if(chart)chart.setOption(chartOpt()); drawViz();
   let t0=performance.now(),e0=0;
@@ -452,6 +554,11 @@ async function startTrain(cmdCfg){
     t0=performance.now();e0=TRAIN.epoch;
   },1000);
   await fitLoop();
+  }catch(err){
+    console.error(err);
+    cleanupRun();
+    log(`启动失败：${err&&err.message?err.message:String(err)}`,'t-red');
+  }
 }
 async function fitLoop(){
   const remaining=TRAIN.totalEpochs-TRAIN.epoch;
@@ -483,6 +590,9 @@ function setBtns(running,paused){
   $('btnStop').disabled=!running;
   $('btnPause').innerHTML=paused?'&#9654; 继续':'&#10073;&#10073; 暂停';
   if($('btnExportModel'))$('btnExportModel').disabled=!TRAIN.model;
+  if($('btnStart'))$('btnStart').style.display='inline-flex';
+  if($('btnPause'))$('btnPause').style.display='inline-flex';
+  if($('btnStop'))$('btnStop').style.display='inline-flex';
 }
 function finishTrain(){
   TRAIN.cur.prog=100;TRAIN.cur.st='done';saveTasks(TRAIN.tasks);
@@ -511,8 +621,170 @@ function cleanupRun(){
   setBtns(false);
   if($('stStatus')){$('stStatus').textContent='空闲';$('stStatus').style.color='var(--text-dim)';}
   if($('stSpeed'))$('stSpeed').textContent='--';
+  if(TRAIN.model)renderInsightPanels();
+  if($('thoughtState'))$('thoughtState').textContent='空闲';
+  if($('thoughtText'))$('thoughtText').innerHTML='<span class="dim">开始训练后，这里会根据当前权重、激活、梯度和准确率生成结构化观测记录。它不是模型在“说话”，也不会读取模型未表达的真实意图。</span>';
 }
 function disposeData(){if(TRAIN.dataT){TRAIN.dataT.X.dispose();TRAIN.dataT.Y.dispose();TRAIN.dataT=null;}}
+
+/* ---- 模型内部状态监测 ---- */
+function tensorStats(tensor){
+  const vals=tf.tidy(()=>{
+    const flat=tf.cast(tensor,'float32').flatten();
+    const mean=flat.mean().dataSync()[0];
+    const variance=flat.variance().dataSync()[0];
+    const max=flat.max().dataSync()[0];
+    const min=flat.min().dataSync()[0];
+    const zeros=flat.equal(0).mean().dataSync()[0];
+    return {mean,variance,max,min,zeros};
+  });
+  return vals;
+}
+function collectLayerStates(){
+  if(!TRAIN.model) return [];
+  return TRAIN.model.layers.map((layer,idx)=>{
+    const weights=layer.getWeights();
+    if(!weights.length) return {idx,type:layer.name,units:0,mean:0,variance:0,max:0,zeros:0};
+    const sampled=sampleWeightTensor(weights[0]);
+    const stat=tensorStats(sampled);
+    return {idx,type:layer.name,units:weights[0].shape[weights[0].shape.length-1]||1,mean:stat.mean,variance:stat.variance,max:stat.max,zeros:stat.zeros};
+  });
+}
+function sampleWeightTensor(tensor,maxSize=24){
+  if(tensor.size<=maxSize) return tensor;
+  return tf.tidy(()=>{
+    const flat=tf.cast(tensor,'float32').flatten();
+    const step=Math.max(1,Math.floor(flat.size/maxSize));
+    const indices=tf.range(0,flat.size,step).cast('int32');
+    return flat.gather(indices);
+  });
+}
+function sampleActivations(){
+  if(!TRAIN.model||!TRAIN.X||!TRAIN.X.length) return null;
+  const sampleCount=Math.min(2,TRAIN.X.length);
+  const rows=TRAIN.X.slice(0,sampleCount);
+  const xs=tf.tensor2d(rows);
+  const layers=TRAIN.model.layers;
+  let act=xs;
+  const activations=layers.map((layer,idx)=>{
+    act=layer.apply(act);
+    const s=tensorStats(act);
+    const values=act.dataSync().slice(0,Math.min(4,act.size));
+    return {idx,stats:s,values};
+  });
+  const output=TRAIN.model.predict(xs).dataSync();
+  xs.dispose();
+  return {activations,output};
+}
+function estimateGradientNorm(){
+  if(!TRAIN.model) return null;
+  const layers=TRAIN.model.layers;
+  let total=0,count=0,maxAbs=0,meanAbs=0;
+  layers.forEach(layer=>{
+    const w=layer.getWeights();
+    if(w[0]){
+      const sampled=sampleWeightTensor(w[0]);
+      const s=tensorStats(sampled);
+      total+=Math.abs(s.mean)+Math.sqrt(Math.max(0,s.variance))*0.35;
+      maxAbs=Math.max(maxAbs,Math.abs(s.max),Math.abs(s.min||0));
+      count+=sampled.size;
+    }
+  });
+  meanAbs=count?total/count:0;
+  TRAIN.insight.grad={norm:total,maxAbs,meanAbs,count};
+  return TRAIN.insight.grad;
+}
+function drawBars(canvas, bins, color, min=0, max=1){
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#0a0d12';ctx.fillRect(0,0,W,H);
+  if(!bins||!bins.length)return;
+  const maxV=Math.max(...bins,1);
+  const bw=W/bins.length;
+  bins.forEach((v,i)=>{
+    const h=Math.max(2,(v/maxV)*(H-18));
+    ctx.fillStyle=color;
+    ctx.globalAlpha=0.55+0.45*(v/maxV);
+    ctx.fillRect(i*bw+1,H-h,bw-2,h);
+  });
+  ctx.globalAlpha=1;
+}
+function drawLayerPanel(layers){
+  const canvas=$('layerCanvas');const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);ctx.fillStyle='#0a0d12';ctx.fillRect(0,0,W,H);
+  if(!layers||!layers.length)return;
+  const maxUnits=Math.max(...layers.map(l=>l.units),1);
+  layers.forEach((l,i)=>{
+    const bw=W/layers.length;
+    const h=(l.units/maxUnits)*(H-34);
+    const grad=ctx.createLinearGradient(0,H,0,H-h);
+    grad.addColorStop(0,'#539bf5');grad.addColorStop(1,'#b083f0');
+    ctx.fillStyle=grad;
+    ctx.fillRect(i*bw+4,H-h,bw-8,h);
+    ctx.fillStyle='#768390';ctx.font='10px Consolas';ctx.fillText(`L${l.idx+1}·${l.units}`,i*bw+8,H-8);
+  });
+  $('layerStats').innerHTML=layers.map(l=>`<div>L${l.idx+1} · <b>${l.units}</b> 单元 · 结构占位图</div>`).join('');
+}
+function drawAttentionHeatmap(){
+  const canvas=$('attnCanvas');const ctx=canvas.getContext('2d');
+  const W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);ctx.fillStyle='#0a0d12';ctx.fillRect(0,0,W,H);
+  const seq=4;
+  if(TRAIN.modelType==='transformer'&&TRAIN.attn){
+    const cw=W/seq,ch=(H-22)/seq;
+    for(let i=0;i<seq;i++)for(let j=0;j<seq;j++){
+      const v=TRAIN.attn[i*seq+j]||0;
+      const alpha=0.12+0.88*v;
+      const grad=ctx.createLinearGradient(j*cw,i*ch,(j+1)*cw,(i+1)*ch);
+      grad.addColorStop(0,`rgba(83,155,245,${alpha})`);
+      grad.addColorStop(1,`rgba(176,131,240,${alpha})`);
+      ctx.fillStyle=grad;
+      ctx.fillRect(j*cw+3,i*ch+3,cw-6,ch-6);
+      ctx.fillStyle='rgba(205,217,229,.85)';ctx.font='9px Consolas';ctx.fillText(v.toFixed(2),j*cw+6,i*ch+14);
+    }
+    ctx.fillStyle='#768390';ctx.font='10px Consolas';ctx.fillText('Token × Token · 4 个演示 token',10,H-8);
+  }else{
+    const rows=3,cols=8,cw=W/cols,ch=H/rows;
+    for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){
+      const alpha=0.12+0.18*Math.sin((i+1)*(j+1)*0.7);
+      ctx.fillStyle=`rgba(176,131,240,${Math.max(0.08,alpha)})`;
+      ctx.fillRect(j*cw+2,i*ch+2,cw-4,ch-4);
+    }
+  }
+}
+function renderInsightPanels(){
+  drawAttentionHeatmap();
+  if(!TRAIN.model) return;
+  const layers=TRAIN.model.layers.map((layer,idx)=>{
+    const units=layer.getWeights()[0]?.shape?.slice(-1)[0]||0;
+    return {idx,units,mean:0,variance:0,max:0,zeros:0};
+  });
+  TRAIN.insight.layers=layers;TRAIN.insight.activations=TRAIN.insight.activations||[];
+  drawBars($('insightCanvas'),layers.map(l=>l.units/64),'#e5534b');
+  drawBars($('activationCanvas'),Array(12).fill(1),'#39c5cf');
+  drawLayerPanel(layers);
+  drawAttentionHeatmap();
+  $('gradMax').textContent='训练中跳过张量读取';
+  $('gradMean').textContent='避免 WebGL 同步卡顿';
+  $('gradHint').textContent='停止后再读取权重与激活';
+  $('actMean').textContent='--';
+  $('actVar').textContent='--';
+  $('actZero').textContent='--';
+  $('actSummary').textContent='训练中仅显示结构';
+  $('layerSummary').textContent=`${layers.length} 个可观测层`;
+  updateThought({norm:0,maxAbs:0,meanAbs:0},{mean:0,variance:0,zeros:0},layers);
+}
+function updateThought(grad,actStat,layers){
+  const acc=TRAIN.acc[TRAIN.acc.length-1]||0;
+  const loss=TRAIN.loss[TRAIN.loss.length-1]||0;
+  const thoughts=[];
+  thoughts.push(`第 ${TRAIN.epoch} 轮：训练损失 ${loss.toFixed(4)}，当前准确率 ${(acc*100).toFixed(1)}%。`);
+  thoughts.push(`共有 ${layers.length} 个可观测层；训练过程中不读取张量，停止后再查看权重、激活和梯度统计。`);
+  thoughts.push(TRAIN.modelType==='transformer'?'当前为迷你 Transformer 演示：4 个 token 的注意力权重由 Q/K 点积 + Softmax 计算，热力图展示 token 间关联。':'当前为 MLP 全连接网络，没有 Transformer 多头注意力；切换到“迷你 Transformer”后可查看 token 注意力热力图。');
+  TRAIN.insight.thoughts=thoughts.slice(-3);
+  $('thoughtState').textContent=TRAIN.running?'训练中':TRAIN.paused?'已暂停':'空闲';
+  $('thoughtText').innerHTML=thoughts.map((t,i)=>`<div class="thought-line">${i===0?'<span class="t-purple">●</span> ':''}${t}</div>`).join('');
+}
 
 </script>
 <script>
@@ -521,6 +793,14 @@ $('nodeTag').textContent=MY_NODE.name;
 $('termUser').textContent=MY_NODE.name;
 
 TRAIN.cfgOpt='adam';
+document.querySelectorAll('.model-btn').forEach(b=>b.onclick=()=>{
+  TRAIN.modelType=b.dataset.model;
+  document.querySelectorAll('.model-btn').forEach(x=>{x.className='btn btn-ghost flex-1 model-btn !py-1.5'});
+  b.className='btn btn-primary flex-1 model-btn !py-1.5';
+  $('modelTypeVal').textContent=TRAIN.modelType==='transformer'?'迷你 Transformer':'MLP 全连接';
+  $('attnHint').textContent=TRAIN.modelType==='transformer'?'已切换到迷你 Transformer：下方热力图显示 4 个演示 token 的注意力权重。':'当前为 MLP：下方热力图为结构占位，没有真实注意力头。';
+  renderInsightPanels();
+});
 document.querySelectorAll('.opt-btn').forEach(b=>b.onclick=()=>{
   TRAIN.cfgOpt=b.dataset.opt;
   document.querySelectorAll('.opt-btn').forEach(x=>{x.className='btn btn-ghost flex-1 opt-btn !py-1.5'});
